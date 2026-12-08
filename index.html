@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Öva till musikklassprovet</title>
+<meta name="claude:search" content="Övningsapp på svenska för barn som ska göra inträdesprov till musikklass. Man härmar toner och korta melodier, klappar tillbaka rytmer, sjunger Blinka lilla stjärna från olika starttoner och i kanon, och övar sina egna sånger. Natthimmel med gula stjärnor som belöning. Gehörsträning, sångprov, ear training.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: en natthimmel (Blinka lilla stjärna). Notlinjer som motiv, stjärnor som nothuvuden och belöning.
+   En smal spalt, stora knappar för barnfingrar. Gult = du, korall = läraren, mint = rätt. */
+:root{
+  --night:#0f1838; --panel:#19255a; --panel2:#22317a; --line:rgba(255,255,255,.16);
+  --ink:#f6f2e4; --dim:#b3bce0; --star:#ffd447; --coral:#ff8b78; --mint:#74e2bb;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif; --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--night);color:var(--ink);font:400 17px/1.5 var(--body);
+  background-image:radial-gradient(circle at 12% 8%,rgba(255,255,255,.5) 0 1px,transparent 1.5px),radial-gradient(circle at 78% 4%,rgba(255,255,255,.4) 0 1px,transparent 1.5px),radial-gradient(circle at 55% 16%,rgba(255,255,255,.3) 0 1px,transparent 1.5px),radial-gradient(circle at 92% 22%,rgba(255,255,255,.35) 0 1px,transparent 1.5px),radial-gradient(circle at 30% 26%,rgba(255,255,255,.25) 0 1px,transparent 1.5px);
+  background-repeat:no-repeat;background-size:100% 600px}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px 64px}
+.btn{min-height:52px;padding:10px 22px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:700}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--star);border-color:var(--star);color:#1a1640}
+.btn.go:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:600;color:var(--dim)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--night)}
+.label{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.status{min-height:3em;font-size:1.15rem;font-weight:600}
+.panel{background:var(--panel);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.result{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font-weight:700;font-size:1.1rem}
+.stars{font-size:1.9rem;line-height:1;color:var(--star);letter-spacing:2px}
+.stars i{font-style:normal;color:var(--line)}
+.self{display:flex;flex-direction:column;gap:10px}
+.self button b{color:var(--star);letter-spacing:1px;margin-right:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0}
+.top a{color:var(--ink);text-decoration:none;font:800 1.15rem var(--display)}
+.top a.back::before{content:"← "}
+.total{font:800 1.3rem var(--display);color:var(--star);font-variant-numeric:tabular-nums}
+.total.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.5) rotate(-8deg)}}
+.mic{min-height:40px;padding:4px 14px;font-size:.9rem}
+.mic[aria-pressed="true"]{background:var(--mint);border-color:var(--mint);color:#0b2a22}
+.note{background:var(--panel2);border-radius:14px;padding:10px 14px;font-size:.95rem;margin-bottom:12px}
+</style>
+<header class="top">
+  <a href="#hem" id="homeLink">Musikklassprovet</a>
+  <div class="row">
+    <button class="btn mic" id="micBtn" aria-pressed="false" hidden>Mikrofon: av</button>
+    <span class="total" id="total" aria-label="Dina stjärnor">★ 0</span>
+  </div>
+</header>
+<p class="note" id="micNote" hidden></p>
+
+<!-- ============ HEM ============ -->
+<style>
+.hero{padding:10px 0 26px}
+.hero h1{font-size:clamp(2.6rem,11vw,4.6rem);font-weight:800;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:var(--star)}
+.hero p{color:var(--dim);max-width:34em;margin-top:10px}
+.road{margin-top:18px;background:var(--panel);border-radius:22px;padding:14px 14px 16px}
+.road svg{display:block;width:100%;height:auto;max-width:520px;margin:0 auto}
+.road path.base{fill:none;stroke:var(--night);stroke-width:14;stroke-linecap:round}
+.road path.done{fill:none;stroke:var(--star);stroke-width:14;stroke-linecap:round}
+.road .stop circle{fill:var(--panel2);stroke:var(--line);stroke-width:3}
+.road .stop .em{font-size:22px;text-anchor:middle;opacity:.3;filter:grayscale(1)}
+.road .stop .th{font:700 11px var(--body);text-anchor:middle;fill:var(--dim)}
+.road .stop.on circle{fill:var(--night);stroke:var(--star)}
+.road .stop.on .em{opacity:1;filter:none}
+.road .stop.on .th{fill:var(--star)}
+.road .me{fill:var(--star);stroke:var(--night);stroke-width:.8;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{translate:0 -4px}}
+#roadNext{text-align:center;font-weight:700;color:var(--ink);margin-top:6px;max-width:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(420px,calc(100% - 32px));z-index:9;background:var(--ink);color:var(--night);border-radius:22px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:pop .35s}
+#toast .big{font-size:3rem;line-height:1}
+#toast p{font:800 1.3rem/1.2 var(--display)}
+#toast .btn{border-color:var(--star)}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.stations{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.station{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:22px;background:var(--panel);color:var(--ink);text-decoration:none;border:2px solid transparent;transition:transform .15s,border-color .15s}
+.station:hover{border-color:var(--star);transform:translateY(-2px)}
+.station h2{font-size:1.7rem}
+.station p{color:var(--dim);font-size:.98rem}
+.station .got{margin-top:auto;padding-top:8px;color:var(--star);font-weight:700;font-variant-numeric:tabular-nums}
+.about{margin-top:26px;color:var(--dim)}
+.about h3{color:var(--ink);font-size:1.3rem;margin-bottom:8px}
+.about ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.about p{margin-top:10px;color:var(--ink)}
+</style>
+<section id="v-hem">
+  <div class="hero">
+    <h1>Öva till <em>musikklass&shy;provet</em></h1>
+    <p>Varje gång du övar får du stjärnor. Stjärnorna tar dig framåt på vägen mot scenen, och längs vägen samlar du instrument till din orkester.</p>
+    <div class="road"><svg id="road" viewBox="0 0 360 330" role="img" aria-label="Din väg mot scenen"></svg><p id="roadNext"></p></div>
+  </div>
+  <div class="stations">
+    <a class="station" href="#melodi"><h2>Härma toner</h2><p>Lyssna på en ton eller en kort melodi och sjung samma sak.</p><span class="got" data-got="melodi"></span></a>
+    <a class="station" href="#rytm"><h2>Härma rytmer</h2><p>Lyssna på en rytm och klappa tillbaka den.</p><span class="got" data-got="rytm"></span></a>
+    <a class="station" href="#blinka"><h2>Blinka lilla stjärna</h2><p>Sjung versen, börja från olika toner och sjung kanon med läraren.</p><span class="got" data-got="blinka"></span></a>
+    <a class="station" href="#sangrum"><h2>Sångrummet</h2><p>Öva Idas sommarvisa och din egen låt med rätt startton.</p><span class="got" data-got="sangrum"></span></a>
+  </div>
+  <div class="about">
+    <h3>Så går provet till</h3>
+    <ul>
+      <li>Du härmar toner och korta melodier med rösten.</li>
+      <li>Du härmar rytmer genom att klappa.</li>
+      <li>Du sjunger Blinka lilla stjärna, även från olika starttoner och i kanon.</li>
+      <li>Du sjunger Idas sommarvisa och en låt du valt själv.</li>
+    </ul>
+    <p>Du behöver inte klara allt. Lärarna vet att man kan vara nervös.</p>
+  </div>
+</section>
+
+<!-- ============ HÄRMA TONER ============ -->
+<style>
+.view{display:flex;flex-direction:column;gap:18px}
+.view>h1{font-size:clamp(2.1rem,8vw,3.2rem);font-weight:800}
+.view>.lead{color:var(--dim);margin-top:-10px}
+canvas{display:block;width:100%;height:170px;background:var(--night);border-radius:16px}
+.marks{display:flex;flex-wrap:wrap;gap:6px}
+.mark{padding:4px 12px;border-radius:999px;font-weight:700;font-size:.95rem;background:var(--panel2)}
+.mark.ok{background:var(--mint);color:#0b2a22}
+.mark.miss{color:var(--dim)}
+</style>
+<section id="v-melodi" class="view" hidden>
+  <h1>Härma toner</h1>
+  <p class="lead">Lyssna först. Sjung sedan samma sak på "la" eller "na".</p>
+  <div><div class="label">Nivå</div><div class="chips" id="melLevels"></div></div>
+  <div class="panel">
+    <p class="status" id="melStatus" aria-live="polite">Tryck på Ny melodi för att börja.</p>
+    <canvas id="melCanvas" aria-hidden="true"></canvas>
+    <div class="row">
+      <button class="btn go" id="melNew">Ny melodi</button>
+      <button class="btn" id="melAgain" disabled>Lyssna igen</button>
+    </div>
+    <div id="melResult"></div>
+  </div>
+</section>
+
+<!-- ============ HÄRMA RYTMER ============ -->
+<style>
+.pad{align-self:center;width:min(230px,62vw);aspect-ratio:1;border-radius:50%;border:4px solid var(--line);background:var(--panel2);font:800 1.5rem var(--display);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .08s,background .08s}
+.pad:not(:disabled){border-color:var(--star)}
+.pad.hit{transform:scale(.93);background:var(--star);color:#1a1640}
+.tl{display:flex;flex-direction:column;gap:6px}
+.tl .lane{position:relative;height:30px;border-radius:999px;background:var(--night);margin-left:74px}
+.tl .lane::before{content:attr(data-name);position:absolute;left:-74px;top:4px;font-size:.85rem;font-weight:700;color:var(--dim)}
+.tl i{position:absolute;top:7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--coral)}
+.tl .you i{background:var(--star)}
+</style>
+<section id="v-rytm" class="view" hidden>
+  <h1>Härma rytmer</h1>
+  <p class="lead">Lyssna på rytmen. Klappa sedan tillbaka den på den runda knappen eller med mellanslag. Är mikrofonen på kan du klappa med händerna.</p>
+  <div><div class="label">Nivå</div><div class="chips" id="ryLevels"></div></div>
+  <div class="panel">
+    <p class="status" id="ryStatus" aria-live="polite">Tryck på Ny rytm för att börja.</p>
+    <button class="pad" id="ryPad" disabled>Klappa här</button>
+    <div class="row">
+      <button class="btn go" id="ryNew">Ny rytm</button>
+      <button class="btn" id="ryAgain" disabled>Lyssna igen</button>
+    </div>
+    <div id="ryResult"></div>
+  </div>
+</section>
+
+<!-- ============ BLINKA ============ -->
+<style>
+.lyrics{font:800 clamp(1.25rem,5.2vw,1.8rem)/1.45 var(--display);background:var(--night);border-radius:16px;padding:14px 18px}
+.lyrics span{border-radius:8px;padding:0 1px;transition:background .08s,color .08s}
+.lyrics .me{background:var(--star);color:#1a1640}
+.lyrics .them{background:var(--coral);color:#3a0f08}
+.lyrics div.off{opacity:.28}
+.fullnote{font-size:.95rem;color:var(--dim);margin-top:-6px}
+.legend{display:flex;gap:16px;font-size:.9rem;font-weight:700;color:var(--dim)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:var(--star)}
+.legend b.t{background:var(--coral)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+</style>
+<section id="v-blinka" class="view" hidden>
+  <h1>Blinka lilla stjärna</h1>
+  <div class="chips" id="blTabs" role="tablist">
+    <button class="chip" data-mode="med" aria-pressed="true">Sjung med</button>
+    <button class="chip" data-mode="solo" aria-pressed="false">Sjung själv</button>
+    <button class="chip" data-mode="start" aria-pressed="false">Olika starttoner</button>
+    <button class="chip" data-mode="kanon" aria-pressed="false">Kanon</button>
+  </div>
+  <div class="panel">
+    <p class="status" id="blStatus" aria-live="polite"></p>
+    <div class="lyrics" id="blLyrics"></div>
+    <p id="blFullNote" class="fullnote"></p>
+    <div class="legend" id="blLegend" hidden><span><b></b>Du</span><span><b class="t"></b>Läraren</span></div>
+    <div class="opts">
+      <div id="blLenOpt"><div class="label">Hur mycket?</div><div class="chips" id="blLen"></div></div>
+      <div id="blToneOpt"><div class="label">Startton</div><div class="chips" id="blTones"></div></div>
+      <div id="blTempoOpt"><div class="label">Tempo</div><div class="chips" id="blTempo"></div></div>
+      <div id="blFirstOpt" hidden><div class="label">Vem börjar?</div><div class="chips" id="blFirst"></div></div>
+      <div id="blHelpOpt" hidden><div class="label">Hjälp med din stämma</div><div class="chips" id="blHelp"></div></div>
+    </div>
+    <div class="row" id="blButtons"></div>
+    <div id="blResult"></div>
+  </div>
+</section>
+
+<!-- ============ SÅNGRUMMET ============ -->
+<style>
+.song h2{font-size:1.7rem}
+.song .hint{color:var(--dim)}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:transparent;font-weight:800;font-size:1.3rem}
+.step output{min-width:3.2em;text-align:center;font:800 1.6rem var(--display);color:var(--star)}
+.song input[type=text]{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--night);color:var(--ink);font:inherit;padding:8px 14px}
+.song audio{width:100%}
+.tips{color:var(--dim)}
+.tips h3{color:var(--ink);font-size:1.3rem;margin-bottom:8px}
+.tips ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+</style>
+<section id="v-sangrum" class="view" hidden>
+  <h1>Sångrummet</h1>
+  <p class="lead">Här övar du sångerna du sjunger helt själv på provet. Du får en startton, sedan sjunger du utan hjälp.</p>
+
+  <div class="panel song" data-song="ida">
+    <h2>Idas sommarvisa</h2>
+    <p class="hint">Sjung vers 1. Ha gärna texten bredvid dig, det får du ha på provet också.</p>
+  </div>
+  <div class="panel song" data-song="egen">
+    <h2>Min egen låt</h2>
+    <label class="label" for="egenTitel">Vilken låt har du valt?</label>
+    <input type="text" id="egenTitel" maxlength="60" placeholder="Skriv låtens namn">
+  </div>
+
+  <div class="tips">
+    <h3>Knep för att hålla tonarten</h3>
+    <ul>
+      <li>Välj en startton som känns lagom. Varken för ljus eller för mörk.</li>
+      <li>Lyssna på starttonen och nynna den innan du börjar.</li>
+      <li>När du har sjungit klart: spela starttonen igen och börja om. Känns början likadan har du hållit tonarten.</li>
+      <li>Stå stadigt, andas lugnt och sjung ut.</li>
+    </ul>
+  </div>
+</section>
+
+<div id="toast" hidden role="status"><span class="big"></span><p></p><button class="btn go">Hurra!</button></div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
+
+/* ---------- Sparat ---------- */
+const KEY='musikprov-v1';
+const save={stars:{melodi:0,rytm:0,blinka:0,sangrum:0},level:{melodi:1,rytm:1},tonic:60,bpm:92,lines:6,full:false,songs:{ida:{start:60},egen:{start:60,titel:''}}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Object.assign(save.stars,s.stars);Object.assign(save.level,s.level);if(s.tonic)save.tonic=s.tonic;if(s.bpm)save.bpm=s.bpm;if(s.lines)save.lines=s.lines;save.full=!!s.full;if(s.songs){Object.assign(save.songs.ida,s.songs.ida);Object.assign(save.songs.egen,s.songs.egen);}}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+const STOPS=[[8,'🥁','trumman'],[20,'🎺','trumpeten'],[35,'🎻','fiolen'],[50,'🎸','gitarren'],[70,'🎹','pianot'],[90,'🎷','saxofonen'],[115,'🎤','mikrofonen'],[140,'🌟','scenen']];
+const totalStars=()=>Object.values(save.stars).reduce((a,b)=>a+b,0);
+// Sista stoppet (scenen) kräver också att hela Blinka-versen är sjungen
+function reached(){let n=STOPS.filter(s=>totalStars()>=s[0]).length;if(n===STOPS.length&&!save.full)n--;return n;}
+function renderRoad(){
+  if($('#v-hem').hidden)return;
+  const svg=$('#road'),D='M30 50H300A55 55 0 0 1 300 160H60A55 55 0 0 0 60 270H330',N=STOPS.length,t=totalStars(),r=reached();
+  svg.innerHTML=`<path id="roadBase" class="base" d="${D}"/><path id="roadDone" class="done" d="${D}"/>`;
+  const p=$('#roadBase'),len=p.getTotalLength();
+  let frac=1,blocked=false;
+  if(r<N){const a=r?STOPS[r-1][0]:0,b=STOPS[r][0];let f=(t-a)/(b-a);if(f>=1){f=0.88;blocked=true;}frac=(r+f)/N;}
+  $('#roadDone').style.strokeDasharray=`${len*frac} ${len}`;$('#roadDone').style.visibility=frac>0?'visible':'hidden';
+  let h='';
+  STOPS.forEach((s,i)=>{const pt=p.getPointAtLength(len*(i+1)/N);h+=`<g class="stop${i<r?' on':''}"><circle cx="${pt.x}" cy="${pt.y}" r="21"/><text class="em" x="${pt.x}" y="${pt.y+8}">${s[1]}</text><text class="th" x="${pt.x}" y="${pt.y+37}">${s[0]} ★</text></g>`;});
+  const m=p.getPointAtLength(len*frac);
+  h+=`<g transform="translate(${m.x} ${m.y-30}) scale(2.2)"><path class="me" d="M0-7 1.76-2.43 6.66-2.16 2.85.93 4.11 5.66 0 3-4.11 5.66-2.85.93-6.66-2.16-1.76-2.43Z"/></g>`;
+  svg.insertAdjacentHTML('beforeend',h);
+  const k=r<N?STOPS[r][0]-t:0;
+  $('#roadNext').textContent=r>=N?'Du är framme vid scenen. Redo för provet!':blocked?'Nästan framme! Sjung hela Blinka lilla stjärna för att kliva upp på scenen.':`${k} ${k===1?'stjärna':'stjärnor'} kvar till ${STOPS[r][2]}.`;
+}
+function renderStars(){
+  $('#total').textContent='★ '+totalStars();
+  $$('[data-got]').forEach(el=>{const n=save.stars[el.dataset.got];el.textContent=n?`★ ${n} ${n===1?'stjärna':'stjärnor'}`:'Inte övat än';});
+  renderRoad();
+}
+function toast(stop){
+  const el=$('#toast');el.querySelector('.big').textContent=stop[1];
+  el.querySelector('p').textContent=stop[2]==='scenen'?'Du är framme vid scenen. Redo för provet!':`Du fick ${stop[2]} till din orkester!`;
+  el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,7000);el.querySelector('button').onclick=()=>el.hidden=true;
+}
+function progress(change){const before=reached();change();persist();renderStars();const after=reached();if(after>before)toast(STOPS[after-1]);}
+function award(station,n){progress(()=>save.stars[station]+=n);const el=$('#total');el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
+function setFull(){if(!save.full)progress(()=>save.full=true);blLenUI();}
+
+/* ---------- Rena funktioner (tonhöjd, poäng, slump) ---------- */
+//PURE-START
+const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;};
+const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B','H'];
+const noteName=m=>NAMES[((m%12)+12)%12];
+
+function detectPitch(buf,sr){
+  const n=buf.length;let e=0;for(let i=0;i<n;i++)e+=buf[i]*buf[i];
+  if(Math.sqrt(e/n)<0.01)return null;
+  const lo=Math.max(2,Math.floor(sr/1100)),hi=Math.min(Math.ceil(sr/85),(n>>1)-2);
+  const d=new Float32Array(hi+2);
+  for(let tau=lo-1;tau<=hi+1;tau++){let a=0,m=0;for(let i=0,L=n-tau;i<L;i++){const x=buf[i],y=buf[i+tau];a+=x*y;m+=x*x+y*y;}d[tau]=m?2*a/m:0;}
+  let gmax=0;const peaks=[];
+  for(let t=lo;t<=hi;t++){if(d[t]>d[t-1]&&d[t]>=d[t+1]&&d[t]>0.3){peaks.push(t);if(d[t]>gmax)gmax=d[t];}}
+  if(gmax<0.75)return null;
+  for(const t of peaks){if(d[t]>=0.9*gmax){const a=d[t-1],b=d[t],c=d[t+1],den=2*(a-2*b+c);return sr/(t+(den?(a-c)/den:0));}}
+  return null;
+}
+// frames: [{t,m}] där m är midi-tal med decimaler eller null
+function segmentNotes(fr){
+  const segs=[];let cur=null,gap=0;
+  const close=()=>{if(cur&&cur.ms.length>=4)segs.push({m:median(cur.ms),t0:cur.t0,t1:cur.t1});cur=null;};
+  for(const f of fr){
+    if(f.m==null){if(cur&&++gap>5)close();continue;}
+    gap=0;
+    if(cur&&Math.abs(f.m-median(cur.ms.slice(-8)))<0.7){cur.ms.push(f.m);cur.t1=f.t;}
+    else{close();cur={ms:[f.m],t0:f.t,t1:f.t};}
+  }
+  close();
+  const out=[];
+  for(const s of segs){const p=out[out.length-1];if(p&&Math.abs(p.m-s.m)<0.6){p.m=(p.m+s.m)/2;p.t1=s.t1;}else out.push({...s});}
+  return out;
+}
+const OK=0.75,NEAR=1.5; // halvtonssteg: så nära räknas som rätt respektive nästan
+const collapse=a=>a.filter((x,i)=>i===0||x!==a[i-1]);
+// Jämför sjungna toner med facit. Oktaven spelar ingen roll.
+function scoreMelody(target,segs){
+  const tg=collapse(target);
+  if(!segs.length)return{stars:0,marks:tg.map(()=>null),oct:0};
+  const raw=segs.map(s=>s.m),center=tg.reduce((a,b)=>a+b,0)/tg.length;
+  const oct=12*Math.round((median(raw)-center)/12),sg=raw.map(x=>x-oct);
+  const n=tg.length,m=sg.length,C=[],B=[];
+  for(let i=0;i<=n;i++){C.push(new Array(m+1).fill(0));B.push(new Array(m+1).fill(0));}
+  for(let i=1;i<=n;i++){C[i][0]=i*2;B[i][0]=1;}
+  for(let j=1;j<=m;j++){C[0][j]=j;B[0][j]=2;}
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
+    const a=C[i-1][j-1]+Math.min(Math.abs(sg[j-1]-tg[i-1]),3),b=C[i-1][j]+2,c=C[i][j-1]+1;
+    if(a<=b&&a<=c){C[i][j]=a;B[i][j]=0;}else if(b<=c){C[i][j]=b;B[i][j]=1;}else{C[i][j]=c;B[i][j]=2;}
+  }
+  const marks=new Array(n).fill(null);
+  for(let i=n,j=m;i>0||j>0;){const b=B[i][j];if(b===0){marks[i-1]=sg[j-1]-tg[i-1];i--;j--;}else if(b===1)i--;else j--;}
+  const ok=marks.filter(d=>d!=null&&Math.abs(d)<=OK).length,near=marks.filter(d=>d!=null&&Math.abs(d)<=NEAR).length;
+  return{stars:near===n&&ok/n>=0.7?3:near/n>=0.5?2:1,marks,oct};
+}
+// T: facit i sekunder från 0, P: tryck i sekunder. Tempot får vara lite snabbare eller långsammare.
+function scoreRhythm(T,P,beat){
+  if(P.length!==T.length)return{stars:Math.abs(P.length-T.length)===1&&T.length>=4?2:1,count:false,scale:1};
+  if(T.length<2)return{stars:3,count:true,scale:1,err:0};
+  const p=P.map(x=>x-P[0]);let a=0,b=0;
+  for(let i=0;i<T.length;i++){a+=p[i]*T[i];b+=T[i]*T[i];}
+  const s=Math.min(1.6,Math.max(0.6,a/b));let err=0;
+  for(let i=0;i<T.length;i++)err+=Math.abs(p[i]-s*T[i]);
+  err=err/T.length/(s*beat);
+  return{stars:err<0.16?3:err<0.28?2:1,count:true,scale:s,err};
+}
+function genMelody(level){
+  const tonic=pick([60,62,65,67]),scale=[];
+  for(let m=59;m<=74;m++)if([0,2,4,5,7,9,11].includes(((m-tonic)%12+12)%12))scale.push(m);
+  if(level===1)return{notes:[{m:60+rand(10),t:0,d:1.6}],dur:1.6};
+  const len=level===2?3:level===3?4:5;
+  const steps=level===2?[-1,1]:level===3?[-2,-1,-1,1,1,2]:[-3,-2,-2,-1,-1,1,1,2,2,3];
+  let i=1+rand(scale.length-2);const idx=[i];
+  while(idx.length<len){let j=i+pick(steps);if(j<0||j>=scale.length)j=i-(j-i);if(j<0||j>=scale.length||j===i)continue;i=j;idx.push(i);}
+  const notes=[];let t=0;
+  idx.forEach((ix,k)=>{const last=k===idx.length-1,d=last?1.3:(level===4&&rand(4)===0?0.4:0.72);notes.push({m:scale[ix],t,d});t+=d;});
+  return{notes,dur:t};
+}
+function genRhythm(level){
+  const beats=level===1?4:8,bpm=[0,80,84,88][level];
+  const cells=level===1?[[1,[0]],[1,[0]],[1,[0,.5]]]
+    :level===2?[[1,[0]],[1,[0]],[1,[0,.5]],[1,[0,.5]],[2,[0]],[1,[]]]
+    :[[1,[0]],[1,[0,.5]],[1,[0,.5]],[2,[0]],[1,[]],[2,[0,.5,1.5]],[2,[0,1.5]],[1,[.5]]];
+  for(;;){
+    const on=[];let pos=0,prevEmpty=false;
+    while(pos<beats){
+      const [len,o]=pick(cells);
+      if(pos+len>beats)continue;
+      if((pos===0||prevEmpty||pos+len===beats)&&o[0]!==0)continue;
+      if(pos+len===beats&&o.length>1)continue;
+      o.forEach(x=>on.push(pos+x));prevEmpty=o.length===0;pos+=len;
+    }
+    const hasShort=on.some((x,i)=>i&&x-on[i-1]<1);
+    if(on.length>=3&&on.length<=[0,6,7,8][level]&&hasShort)return{onsets:on,beats,bpm};
+  }
+}
+//PURE-END
+
+/* ---------- Ljud ---------- */
+let AC=null,master=null,bus=null,runToken=0;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function audio(){
+  if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=0.9;master.connect(AC.destination);}
+  if(AC.state==='suspended')AC.resume().catch(()=>{});
+  return AC;
+}
+function stopSound(){if(bus){const b=bus;try{b.gain.setValueAtTime(0,AC.currentTime);}catch(e){}setTimeout(()=>{try{b.disconnect();}catch(e){}},60);bus=null;}}
+function newBus(){stopSound();bus=AC.createGain();bus.connect(master);return bus;}
+function note(m,t,d,o={}){
+  const voice=o.voice||'piano',vol=o.vol==null?0.5:o.vol,g=AC.createGain();g.connect(o.out||bus);
+  const f=hz(m),parts=voice==='piano'?[[1,1,'triangle'],[2,.3,'sine'],[3,.1,'sine']]:[[1,1,'sine'],[2,.18,'sine']];
+  g.gain.setValueAtTime(0,t);
+  if(voice==='piano'){g.gain.linearRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(vol*0.28,t+d);}
+  else{g.gain.linearRampToValueAtTime(vol,t+0.07);g.gain.setValueAtTime(vol,t+d);}
+  g.gain.linearRampToValueAtTime(0,t+d+0.1);
+  for(const [mult,amp,type] of parts){
+    const os=AC.createOscillator(),pg=AC.createGain();os.type=type;os.frequency.value=f*mult;pg.gain.value=amp;
+    os.connect(pg);pg.connect(g);os.start(t);os.stop(t+d+0.15);
+  }
+}
+let noiseBuf=null;
+function clap(t,vol,out){
+  if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*0.12,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+  const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();
+  s.buffer=noiseBuf;bp.type='bandpass';bp.frequency.value=1300;bp.Q.value=0.9;
+  g.gain.setValueAtTime(vol==null?0.9:vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.1);
+  s.connect(bp);bp.connect(g);g.connect(out||bus);s.start(t);s.stop(t+0.12);
+}
+function tick(t){const os=AC.createOscillator(),g=AC.createGain();os.frequency.value=1100;g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.06);os.connect(g);g.connect(bus);os.start(t);os.stop(t+0.07);}
+// Kör skärmhändelser i takt med ljudklockan
+function schedule(events){
+  const my=++runToken;events.sort((a,b)=>a.t-b.t);let i=0;
+  (function loop(){if(my!==runToken)return;const now=AC.currentTime;while(i<events.length&&events[i].t<=now){events[i].fn();i++;if(my!==runToken)return;}if(i<events.length)requestAnimationFrame(loop);})();
+}
+const stoppers=[];
+function halt(){runToken++;stopSound();stopListening();stoppers.forEach(f=>f());}
+
+/* ---------- Mikrofon ---------- */
+const MIC_POSSIBLE=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&window.self===window.top;
+const mic={state:'off',stream:null,analyser:null,buf:null};
+let frames=[],listenTimer=null;
+async function micOn(){
+  try{
+    audio();
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const an=AC.createAnalyser(),fast=AC.createAnalyser(),src=AC.createMediaStreamSource(s);an.fftSize=2048;fast.fftSize=256;src.connect(an);src.connect(fast);
+    Object.assign(mic,{state:'on',stream:s,analyser:an,buf:new Float32Array(2048),fast,fbuf:new Float32Array(256)});
+    $('#micNote').hidden=true;
+  }catch(e){
+    mic.state='off';$('#micNote').hidden=false;
+    $('#micNote').textContent='Mikrofonen gick inte att starta. Tillåt mikrofonen i webbläsaren och tryck igen. Du kan öva ändå och bedöma själv.';
+  }
+  micUI();
+}
+function micOff(){halt();if(mic.stream)mic.stream.getTracks().forEach(t=>t.stop());mic.state='off';mic.stream=null;micUI();}
+function micUI(){const b=$('#micBtn');b.setAttribute('aria-pressed',mic.state==='on');b.textContent=mic.state==='on'?'Mikrofon: på':'Mikrofon: av';}
+function startListening(onFrame){
+  stopListening();frames=[];const t0=performance.now();
+  listenTimer=setInterval(()=>{
+    mic.analyser.getFloatTimeDomainData(mic.buf);
+    const f=detectPitch(mic.buf,AC.sampleRate),fr={t:(performance.now()-t0)/1000,m:f?69+12*Math.log2(f/440):null};
+    frames.push(fr);if(onFrame)onFrame(fr);
+  },33);
+}
+function stopListening(){if(listenTimer){clearInterval(listenTimer);listenTimer=null;}}
+// Lyssnar tills sången tystnat och ger tillbaka betyget
+function listenAndJudge(target,approxDur,onFrame,cb){
+  let voiced=0,last=0;
+  startListening(f=>{
+    if(f.m!=null){voiced++;last=f.t;}
+    if(onFrame)onFrame(f);
+    if((voiced>=6&&f.t-last>1.5)||f.t>approxDur+9){stopListening();cb(scoreMelody(target,segmentNotes(frames)));}
+  });
+}
+
+/* ---------- Gemensamt för betyg ---------- */
+const PRAISE=['','Bra kämpat! Lyssna en gång till så sitter den snart.','Bra jobbat, nästan helt rätt!','Mitt i prick!'];
+function showResult(el,stars,text,extra){
+  el.innerHTML=`<div class="result"><span class="stars" aria-label="${stars} av 3 stjärnor">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></span><span>${text||PRAISE[stars]}</span></div>`;
+  if(extra)el.appendChild(extra);
+}
+function askSelf(el,station,question,after){
+  el.innerHTML='';const box=document.createElement('div');box.className='self';
+  const p=document.createElement('p');p.textContent=question;p.style.fontWeight='700';
+  const row=document.createElement('div');row.className='row';
+  [[3,'Det satt!'],[2,'Nästan'],[1,'Jag övar mer']].forEach(([n,l])=>{
+    const b=document.createElement('button');b.className='btn';b.innerHTML=`<b>${'★'.repeat(n)}</b>${l}`;
+    b.onclick=()=>{award(station,n);showResult(el,n,n===1?'Bra att du övar. Prova igen!':PRAISE[n]);if(after)after(n);};row.appendChild(b);
+  });
+  box.append(p,row);el.appendChild(box);
+}
+function marksEl(marks){
+  const d=document.createElement('div');d.className='marks';
+  marks.forEach((v,i)=>{const s=document.createElement('span');
+    if(v==null){s.className='mark miss';s.textContent=`Ton ${i+1}: hörde jag inte`;}
+    else if(Math.abs(v)<=OK){s.className='mark ok';s.textContent=`Ton ${i+1}: rätt`;}
+    else{s.className='mark';s.textContent=`Ton ${i+1}: prova lite ${v>0?'lägre':'högre'}`;}
+    d.appendChild(s);});
+  return d;
+}
+function chips(el,items,get,set){
+  el.innerHTML='';
+  items.forEach(([val,label])=>{const b=document.createElement('button');b.className='chip';b.textContent=label;b.setAttribute('aria-pressed',get()===val);
+    b.onclick=()=>{set(val);[...el.children].forEach(c=>c.setAttribute('aria-pressed',c===b));};el.appendChild(b);});
+}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- Härma toner ---------- */
+const mel={target:null,lit:-1};
+const melStatus=t=>$('#melStatus').textContent=t;
+function melDraw(){
+  const c=$('#melCanvas'),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  if(!W)return;c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  if(!mel.target)return;
+  const ns=mel.target.notes,ms=ns.map(n=>n.m),lo=Math.min(...ms)-4,hi=Math.max(...ms)+4,total=mel.target.dur+0.3;
+  const y=m=>H-(m-lo)/(hi-lo)*H,x=t=>14+t/total*(W-28);
+  g.strokeStyle=css('--line');g.lineWidth=1;
+  [...new Set(ms)].forEach(m=>{g.beginPath();g.moveTo(0,y(m));g.lineTo(W,y(m));g.stroke();});
+  ns.forEach((n,i)=>{g.globalAlpha=i<=mel.lit?1:0.3;g.fillStyle=css('--star');const w=Math.max(10,x(n.t+n.d)-x(n.t)-5);
+    g.beginPath();if(g.roundRect)g.roundRect(x(n.t),y(n.m)-8,w,16,8);else g.rect(x(n.t),y(n.m)-8,w,16);g.fill();});
+  g.globalAlpha=1;
+  const v=frames.filter(f=>f.m!=null);
+  if(v.length&&mic.state==='on'){
+    const center=ms.reduce((a,b)=>a+b,0)/ms.length,oct=12*Math.round((median(v.map(f=>f.m))-center)/12),t0=v[0].t;
+    g.fillStyle=css('--mint');
+    v.forEach(f=>{const xx=x(f.t-t0),yy=y(f.m-oct);if(xx<W&&yy>0&&yy<H){g.beginPath();g.arc(xx,yy,3,0,6.3);g.fill();}});
+  }
+}
+function melListen(isNew){
+  halt();audio();
+  if(isNew||!mel.target)mel.target=genMelody(save.level.melodi);
+  frames=[];mel.lit=-1;$('#melResult').innerHTML='';$('#melAgain').disabled=false;
+  newBus();const t0=AC.currentTime+0.15,ev=[];
+  mel.target.notes.forEach((n,i)=>{note(n.m,t0+n.t,n.d,{vol:.55});ev.push({t:t0+n.t,fn:()=>{mel.lit=i;melDraw();}});});
+  ev.push({t:t0+mel.target.dur+0.3,fn:melTurn});
+  melStatus('Lyssna …');melDraw();schedule(ev);
+}
+function melTurn(){
+  melStatus('Din tur! Sjung samma sak.');
+  const target=mel.target.notes.map(n=>n.m);
+  if(mic.state==='on'){
+    listenAndJudge(target,mel.target.dur,melDraw,r=>{
+      melDraw();
+      if(!r.stars){melStatus('Jag hörde ingen sång. Tryck på Lyssna igen och sjung lite starkare.');return;}
+      award('melodi',r.stars);showResult($('#melResult'),r.stars,null,marksEl(r.marks));
+      melStatus(r.stars===3?'Snyggt! Ta en ny melodi.':'Lyssna igen eller ta en ny melodi.');
+    });
+  }else askSelf($('#melResult'),'melodi','Hur gick det?',()=>melStatus('Lyssna igen eller ta en ny melodi.'));
+}
+chips($('#melLevels'),[[1,'En ton'],[2,'Tre toner'],[3,'Liten melodi'],[4,'Knepig melodi']],()=>save.level.melodi,v=>{save.level.melodi=v;persist();mel.target=null;$('#melAgain').disabled=true;halt();frames=[];$('#melResult').innerHTML='';melDraw();melStatus('Tryck på Ny melodi för att börja.');});
+$('#melNew').onclick=()=>melListen(true);
+$('#melAgain').onclick=()=>melListen(false);
+window.addEventListener('resize',melDraw);
+
+/* ---------- Härma rytmer ---------- */
+const ry={target:null,taps:[],phase:'idle',timer:null};
+const ryStatus=t=>$('#ryStatus').textContent=t;
+let clapTimer=null;
+stoppers.push(()=>{clearTimeout(ry.timer);clearInterval(clapTimer);ry.phase='idle';$('#ryPad').disabled=true;});
+// Med mikrofonen på räknas riktiga handklapp: ett plötsligt starkt ljud är ett klapp
+function clapListen(){
+  clearInterval(clapTimer);let floor=0.02,last=0;
+  clapTimer=setInterval(()=>{
+    mic.fast.getFloatTimeDomainData(mic.fbuf);let pk=0;for(let i=0;i<256;i++){const a=Math.abs(mic.fbuf[i]);if(a>pk)pk=a;}
+    const now=performance.now();
+    if(pk>Math.max(0.12,floor*4)&&now-last>130){last=now;ryTap();}
+    floor+=(Math.min(pk,0.3)-floor)*0.02;
+  },8);
+}
+function pulse(){const p=$('#ryPad');p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),110);}
+function ryListen(isNew){
+  halt();audio();
+  if(isNew||!ry.target)ry.target=genRhythm(save.level.rytm);
+  ry.taps=[];ry.phase='play';$('#ryResult').innerHTML='';$('#ryAgain').disabled=false;
+  newBus();const {onsets,bpm,beats}=ry.target,beat=60/bpm,t0=AC.currentTime+0.25,ev=[];
+  onsets.forEach(o=>{clap(t0+o*beat);ev.push({t:t0+o*beat,fn:pulse});});
+  ev.push({t:t0+beats*beat,fn:()=>{ry.phase='tap';$('#ryPad').disabled=false;if(mic.state==='on'){clapListen();ryStatus('Din tur! Klappa rytmen med händerna.');}else ryStatus('Din tur! Klappa rytmen på knappen.');}});
+  ryStatus('Lyssna …');schedule(ev);
+}
+function ryTap(){
+  if(ry.phase!=='tap')return;
+  ry.taps.push(performance.now()/1000);if(mic.state!=='on')clap(AC.currentTime,0.6,master);pulse();
+  clearTimeout(ry.timer);const beat=60/ry.target.bpm;
+  ry.timer=setTimeout(ryJudge,(ry.taps.length>=ry.target.onsets.length?1.3:2.6)*beat*1000);
+}
+function ryJudge(){
+  ry.phase='idle';clearInterval(clapTimer);$('#ryPad').disabled=true;
+  const beat=60/ry.target.bpm,T=ry.target.onsets.map(o=>o*beat),r=scoreRhythm(T,ry.taps,beat);
+  const total=ry.target.beats*beat,tl=document.createElement('div');tl.className='tl';
+  const lane=(name,cls,ts)=>{const l=document.createElement('div');l.className='lane '+cls;l.dataset.name=name;ts.forEach(t=>{const i=document.createElement('i');i.style.left=Math.min(97,3+t/total*92)+'%';l.appendChild(i);});tl.appendChild(l);};
+  lane('Rytmen','',T);lane('Du','you',ry.taps.map(t=>(t-ry.taps[0])/r.scale));
+  const n=ry.taps.length,want=T.length;
+  const text=!r.count?`${r.stars===2?'Nästan! ':''}Du klappade ${n} ${n===1?'gång':'gånger'}, rytmen hade ${want} klapp. Lyssna en gång till.`:r.stars===3?'Mitt i prick!':r.stars===2?'Bra jobbat, nästan helt rätt!':'Rätt antal klapp! Lyssna en gång till på takten.';
+  award('rytm',r.stars);showResult($('#ryResult'),r.stars,text,tl);
+  ryStatus(r.stars===3?'Snyggt! Ta en ny rytm.':'Lyssna igen eller ta en ny rytm.');
+}
+chips($('#ryLevels'),[[1,'Kort'],[2,'Längre'],[3,'Knepig']],()=>save.level.rytm,v=>{save.level.rytm=v;persist();halt();ry.target=null;$('#ryAgain').disabled=true;$('#ryResult').innerHTML='';ryStatus('Tryck på Ny rytm för att börja.');});
+$('#ryNew').onclick=()=>ryListen(true);
+$('#ryAgain').onclick=()=>ryListen(false);
+$('#ryPad').addEventListener('pointerdown',e=>{e.preventDefault();ryTap();});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&ry.phase==='tap'&&!e.repeat){e.preventDefault();ryTap();}});
+
+/* ---------- Blinka lilla stjärna ---------- */
+const A=[0,0,7,7,9,9,7],B=[5,5,4,4,2,2,0],Cc=[7,7,5,5,4,4,2];
+const BL_DEG=[A,B,Cc,Cc,A,B];
+const L1=['Blin-','ka','lil-','la','stjär-','na','där,'],L2=['hur','jag','und-','rar','vad','du','är.'];
+const BL_TXT=[L1,L2,['Fjär-','ran','lock-','ar','du','min','syn,'],['lik','en','di-','a-','mant','i','skyn.'],L1,L2];
+$('#blLyrics').innerHTML=BL_TXT.map((ln,L)=>'<div>'+ln.map((s,k)=>`<span id="syl-${L}-${k}">${s.replace('-','')}</span>${s.endsWith('-')?'':' '}`).join('')+'</div>').join('');
+const bl={mode:'med',first:'me',help:true,stTonic:null,solo:false};
+const blStatus=t=>$('#blStatus').textContent=t;
+function clearHl(){$$('#blLyrics .me,#blLyrics .them').forEach(e=>e.classList.remove('me','them'));}
+function hl(L,k,cls){$$('#blLyrics .'+cls).forEach(e=>e.classList.remove(cls));$(`#syl-${L}-${k}`).classList.add(cls);}
+stoppers.push(()=>{clearHl();bl.solo=false;});
+function blPlay(parts,onDone){
+  halt();audio();newBus();$('#blResult').innerHTML='';
+  const beat=60/save.bpm,tonic=save.tonic,ev=[];let t0=AC.currentTime+0.2;
+  note(tonic,t0,beat*1.8,{vol:.5});blStatus('Lyssna på starttonen …');
+  for(let i=0;i<4;i++){tick(t0+beat*(2+i));ev.push({t:t0+beat*(2+i),fn:()=>blStatus('Räkna in: '+'1 2 3 4'.slice(0,i*2+1))});}
+  t0+=beat*6;ev.push({t:t0,fn:()=>blStatus('Sjung!')});
+  const nL=save.lines;
+  for(const p of parts)BL_DEG.slice(0,nL).forEach((line,L)=>line.forEach((dg,k)=>{
+    const t=t0+(p.offset+L*8+k)*beat;
+    if(p.vol>0)note(tonic+dg,t,(k===6?1.85:0.92)*beat,{voice:p.voice,vol:p.vol});
+    ev.push({t,fn:()=>hl(L,k,p.cls)});
+  }));
+  ev.push({t:t0+(Math.max(...parts.map(p=>p.offset))+nL*8)*beat+0.2,fn:()=>{clearHl();if(nL===6)setFull();onDone();}});
+  schedule(ev);
+}
+function blStop(){halt();blIntro();}
+function playTone(m,then){halt();audio();newBus();const t0=AC.currentTime+0.1;note(m,t0,1.6,{vol:.55});schedule([{t:t0+1.75,fn:()=>then&&then()}]);}
+function soloDone(){
+  if(!bl.solo)return;
+  const segs=mic.state==='on'?segmentNotes(frames):[],tonic=save.tonic;
+  halt();audio();newBus();note(tonic,AC.currentTime+0.1,1.8,{vol:.55});if(save.lines===6)setFull();
+  if(segs.length){
+    let dev=segs[segs.length-1].m-tonic;dev-=12*Math.round(dev/12);
+    const dir=dev>0?'högt':'lågt',stars=Math.abs(dev)<=0.75?3:Math.abs(dev)<=1.75?2:1;
+    award('blinka',stars);
+    showResult($('#blResult'),stars,stars===3?'Du landade mitt på tonen. Du höll tonarten!':stars===2?`Bra jobbat! Din sista ton blev bara lite för ${dir[0]==='h'?'hög':'låg'}.`:`Bra kämpat! Din sista ton hamnade lite ${dir}. Lyssna på tonen och prova igen.`);
+    blStatus('Nu hör du tonen som sången ska sluta på.');
+  }else{blStatus('Nu hör du tonen som sången ska sluta på.');askSelf($('#blResult'),'blinka','Lät din sista ton likadant?');}
+}
+function stTurn(){
+  blStatus('Sjung "Blinka lilla stjärna där" från den tonen.');
+  if(mic.state==='on')listenAndJudge(A.map(d=>d+bl.stTonic),5,null,r=>{
+    if(!r.stars){blStatus('Jag hörde ingen sång. Tryck på Hör tonen igen och sjung lite starkare.');return;}
+    award('blinka',r.stars);showResult($('#blResult'),r.stars,null,marksEl(r.marks));blStatus(r.stars===3?'Snyggt! Prova en ny startton.':'Hör facit eller prova igen.');
+  });
+  else askSelf($('#blResult'),'blinka','Tryck på Hör facit och jämför. Hur gick det?');
+}
+function stNew(){let m;do{m=57+rand(9);}while(m===bl.stTonic);bl.stTonic=m;$('#blResult').innerHTML='';blStatus('Lyssna på starttonen …');playTone(m,stTurn);}
+function stFacit(){
+  if(bl.stTonic==null)return;halt();audio();newBus();const t0=AC.currentTime+0.1,ev=[];
+  A.forEach((d,k)=>{note(bl.stTonic+d,t0+k*0.6,k===6?1.1:0.55,{vol:.55});ev.push({t:t0+k*0.6,fn:()=>hl(0,k,'me')});});
+  ev.push({t:t0+5,fn:clearHl});schedule(ev);
+}
+const BL_INTRO={
+  med:'Appen spelar melodin. Sjung med och följ texten.',
+  solo:'Du får bara starttonen. Sjung själv och se om du slutar på samma ton.',
+  start:'Du får en ny startton varje gång. Sjung första raden från den tonen.',
+  kanon:'Ni sjunger samma sång men börjar vid olika tillfällen. Håll kvar din egen stämma!'};
+function blIntro(){blStatus(BL_INTRO[bl.mode]);}
+function blMode(m){
+  halt();bl.mode=m;$('#blResult').innerHTML='';
+  $$('#blTabs .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.mode===m));
+  $('#blToneOpt').hidden=$('#blLenOpt').hidden=m==='start';$('#blTempoOpt').hidden=m==='solo'||m==='start';
+  $('#blFirstOpt').hidden=$('#blHelpOpt').hidden=$('#blLegend').hidden=m!=='kanon';
+  const row=$('#blButtons');row.innerHTML='';
+  const btn=(label,fn,go)=>{const b=document.createElement('button');b.className='btn'+(go?' go':'');b.textContent=label;b.onclick=fn;row.appendChild(b);};
+  if(m==='med'){btn('Starta',()=>blPlay([{offset:0,voice:'piano',vol:.5,cls:'me'}],()=>{blStatus('Bra sjunget!');askSelf($('#blResult'),'blinka','Höll du melodin hela vägen?');}),true);btn('Stopp',blStop);}
+  if(m==='solo'){
+    btn('Ge mig starttonen',()=>{$('#blResult').innerHTML='';frames=[];blStatus('Lyssna på starttonen …');playTone(save.tonic,()=>{bl.solo=true;blStatus(`Sjung ${save.lines===2?'de två första raderna':'hela versen'} själv. Tryck på Jag är klar när du har sjungit färdigt.`);if(mic.state==='on')startListening();});},true);
+    btn('Jag är klar',soloDone);
+  }
+  if(m==='start'){btn('Ny startton',stNew,true);btn('Hör tonen igen',()=>{if(bl.stTonic!=null){$('#blResult').innerHTML='';playTone(bl.stTonic,stTurn);}});btn('Hör facit',stFacit);}
+  if(m==='kanon'){btn('Starta kanon',()=>{const me=bl.first==='me'?0:8;
+    blPlay([{offset:8-me,voice:'flute',vol:.5,cls:'them'},{offset:me,voice:'piano',vol:bl.help?.2:0,cls:'me'}],()=>{blStatus('Bra jobbat!');askSelf($('#blResult'),'blinka','Höll du din stämma hela vägen?');});},true);btn('Stopp',blStop);}
+  blIntro();
+}
+$$('#blTabs .chip').forEach(c=>c.onclick=()=>blMode(c.dataset.mode));
+chips($('#blTones'),[[57,'A'],[59,'H'],[60,'C'],[62,'D'],[64,'E'],[65,'F']],()=>save.tonic,v=>{save.tonic=v;persist();if(bl.mode!=='solo'||!bl.solo)playTone(v);});
+function blLenUI(){
+  [...$('#blLyrics').children].forEach((d,i)=>d.classList.toggle('off',i>=save.lines));
+  $('#blFullNote').textContent=save.full?'★ Du har sjungit hela versen. Bra, det är så den sjungs på provet.':save.lines===2?'Två rader går bra att börja med. Sjung hela versen också när du känner dig redo, det gör man på provet.':'På provet sjunger du hela versen.';
+}
+chips($('#blLen'),[[2,'Två rader'],[6,'Hela versen']],()=>save.lines,v=>{halt();save.lines=v;persist();blLenUI();blIntro();});
+blLenUI();
+chips($('#blTempo'),[[76,'Lugnt'],[92,'Lagom'],[108,'Piggt']],()=>save.bpm,v=>{save.bpm=v;persist();});
+chips($('#blFirst'),[['me','Jag börjar'],['them','Läraren börjar']],()=>bl.first,v=>bl.first=v);
+chips($('#blHelp'),[[true,'På'],[false,'Av']],()=>bl.help,v=>bl.help=v);
+blMode('med');
+
+/* ---------- Sångrummet ---------- */
+const CAN_REC=MIC_POSSIBLE&&typeof MediaRecorder!=='undefined';
+let rec=null;
+stoppers.push(()=>{if(rec&&rec.state==='recording')rec.stop();});
+$$('.song').forEach(card=>{
+  const key=card.dataset.song,st=save.songs[key];
+  const box=document.createElement('div');box.innerHTML=`
+    <div class="label">Startton</div>
+    <div class="row"><div class="step"><button aria-label="Lägre ton">−</button><output></output><button aria-label="Högre ton">+</button></div>
+    <button class="btn go" data-a="play">Spela starttonen</button></div>
+    <div class="row"><button class="btn" data-a="rec" ${CAN_REC?'':'hidden'}>Spela in mig</button><button class="btn" data-a="done">Jag har sjungit hela ★</button></div>
+    <audio controls hidden></audio><div data-a="res"></div>`;
+  box.style.cssText='display:flex;flex-direction:column;gap:14px';card.appendChild(box);
+  const out=box.querySelector('output'),[minus,plus]=box.querySelectorAll('.step button'),recBtn=box.querySelector('[data-a=rec]'),au=box.querySelector('audio');
+  const show=()=>out.textContent=noteName(st.start);show();
+  const move=d=>{st.start=Math.min(72,Math.max(55,st.start+d));persist();show();playTone(st.start);};
+  minus.onclick=()=>move(-1);plus.onclick=()=>move(1);
+  box.querySelector('[data-a=play]').onclick=()=>playTone(st.start);
+  box.querySelector('[data-a=done]').onclick=()=>{award('sangrum',1);showResult(box.querySelector('[data-a=res]'),1,'En stjärna för att du övade! Spela starttonen igen och hör om du höll tonarten.');};
+  recBtn.onclick=async()=>{
+    if(rec&&rec.state==='recording'){rec.stop();return;}
+    if(mic.state!=='on'){await micOn();if(mic.state!=='on')return;}
+    halt();const chunks=[],r=new MediaRecorder(mic.stream);rec=r;
+    r.ondataavailable=e=>chunks.push(e.data);
+    r.onstop=()=>{au.src=URL.createObjectURL(new Blob(chunks,{type:r.mimeType}));au.hidden=false;recBtn.textContent='Spela in igen';};
+    r.start();recBtn.textContent='Stoppa inspelningen';
+  };
+});
+const titel=$('#egenTitel');titel.value=save.songs.egen.titel||'';titel.oninput=()=>{save.songs.egen.titel=titel.value;persist();};
+
+/* ---------- Navigering ---------- */
+const VIEWS=['hem','melodi','rytm','blinka','sangrum'];
+function route(){
+  halt();const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hem';
+  VIEWS.forEach(n=>$('#v-'+n).hidden=n!==v);
+  const a=$('#homeLink');a.textContent=v==='hem'?'Musikklassprovet':'Alla övningar';a.classList.toggle('back',v!=='hem');
+  if(v==='melodi')melDraw();if(v==='hem')renderRoad();if(v==='blinka')blIntro();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+if(MIC_POSSIBLE){const b=$('#micBtn');b.hidden=false;b.onclick=()=>mic.state==='on'?micOff():micOn();}
+renderStars();route();
+</script>
+</body>
+</html>
