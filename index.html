@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Öva till musikklassprovet</title>
-<meta name="claude:search" content="Övningsapp på svenska för barn som ska göra inträdesprov till musikklass. Man härmar toner och korta melodier, klappar tillbaka rytmer, sjunger Blinka lilla stjärna från olika starttoner och i kanon, och övar sina egna sånger. Natthimmel med gula stjärnor som belöning. Gehörsträning, sångprov, ear training.">
+<meta name="claude:search" content="Övningsapp på svenska för barn som ska göra inträdesprov till musikklass. Man härmar toner och korta melodier, klappar tillbaka rytmer, sjunger Blinka lilla stjärna från olika starttoner och i kanon, övar sina egna sånger och gör ett låtsasprov med två lärare som rollspel. Natthimmel med gula stjärnor som belöning. Gehörsträning, sångprov, ear training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,15 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </header>
 <p class="note" id="micNote" hidden></p>
+<style>
+#ear{position:sticky;top:8px;z-index:8;display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:12px 18px;border-radius:999px;background:var(--mint);color:#0b2a22;font-weight:800;font-size:1.1rem;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#ear .dot{flex:none;width:16px;height:16px;border-radius:50%;background:#e23d4f;animation:rec 1s infinite}
+@keyframes rec{50%{opacity:.25;transform:scale(.7)}}
+#ear .lvl{flex:1;min-width:50px;height:10px;border-radius:5px;background:rgba(11,42,34,.2);overflow:hidden}
+#ear .lvl i{display:block;height:100%;width:0;background:#0b2a22;border-radius:5px;transition:width .08s}
+body.listening canvas,body.listening .pad:not(:disabled){box-shadow:0 0 0 3px var(--mint)}
+</style>
+<div id="ear" hidden role="status"><span class="dot"></span><span id="earText"></span><span class="lvl"><i id="earLvl"></i></span></div>
 
 <!-- ============ HEM ============ -->
 <style>
@@ -98,6 +107,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .station{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:22px;background:var(--panel);color:var(--ink);text-decoration:none;border:2px solid transparent;transition:transform .15s,border-color .15s}
 .station:hover{border-color:var(--star);transform:translateY(-2px)}
 .station h2{font-size:1.7rem}
+.station.big{margin-bottom:14px;background:var(--star);color:#1a1640}
+.station.big p,.station.big .got{color:#1a1640}
+.station.big:hover{border-color:var(--ink)}
 .station p{color:var(--dim);font-size:.98rem}
 .station .got{margin-top:auto;padding-top:8px;color:var(--star);font-weight:700;font-variant-numeric:tabular-nums}
 .about{margin-top:26px;color:var(--dim)}
@@ -111,6 +123,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p>Varje gång du övar får du stjärnor. Stjärnorna tar dig framåt på vägen mot scenen, och längs vägen samlar du instrument till din orkester.</p>
     <div class="road"><svg id="road" viewBox="0 0 360 330" role="img" aria-label="Din väg mot scenen"></svg><p id="roadNext"></p></div>
   </div>
+  <a class="station big" href="#prov"><h2>Gör hela provet</h2><p>Kliv in i provrummet och träffa lärarna Maja och Anders. Allt är på låtsas, så du kan göra om det hur många gånger du vill.</p><span class="got" data-got="prov"></span></a>
   <div class="stations">
     <a class="station" href="#melodi"><h2>Härma toner</h2><p>Lyssna på en ton eller en kort melodi och sjung samma sak.</p><span class="got" data-got="melodi"></span></a>
     <a class="station" href="#rytm"><h2>Härma rytmer</h2><p>Lyssna på en rytm och klappa tillbaka den.</p><span class="got" data-got="rytm"></span></a>
@@ -171,6 +184,7 @@ canvas{display:block;width:100%;height:170px;background:var(--night);border-radi
   <p class="lead">Lyssna på rytmen. Klappa sedan tillbaka den på den runda knappen eller med mellanslag. Är mikrofonen på kan du klappa med händerna.</p>
   <div><div class="label">Nivå</div><div class="chips" id="ryLevels"></div></div>
   <div class="panel">
+    <p class="note" id="ryMicHint" hidden>Vill du klappa med händerna? Slå på mikrofonen uppe till höger, så hör appen dina klapp.</p>
     <p class="status" id="ryStatus" aria-live="polite">Tryck på Ny rytm för att börja.</p>
     <button class="pad" id="ryPad" disabled>Klappa här</button>
     <div class="row">
@@ -257,6 +271,77 @@ canvas{display:block;width:100%;height:170px;background:var(--night);border-radi
   </div>
 </section>
 
+<!-- ============ HELA PROVET ============ -->
+<style>
+.room{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--panel);border-radius:22px;padding:16px 16px 10px;justify-items:center}
+.room figure{margin:0;width:100%;max-width:170px;text-align:center;font:800 1.05rem var(--display)}
+.av{display:block;width:100%;height:auto;transition:transform .2s}
+.av .eyes{transition:transform .35s}
+.av.down .eyes{transform:translateY(6px)}
+.av .mo{display:none;transform-origin:60px 77px}
+.av.talk{transform:scale(1.06)}
+.av.talk .mo{display:block;animation:talk .26s infinite alternate}
+.av.talk .mouth{display:none}
+@keyframes talk{from{transform:scaleY(.25)}to{transform:scaleY(1.15)}}
+.av.write .pen{animation:write .45s infinite alternate}
+@keyframes write{to{transform:translate(5px,3px)}}
+.bubble{position:relative;background:var(--ink);color:#1a1640;border-radius:20px;padding:14px 18px;font-size:1.15rem;font-weight:600;min-height:4.6em}
+.bubble b{display:block;font:800 .8rem var(--body);letter-spacing:.06em;text-transform:uppercase;color:#6a5fa8}
+.bubble::before{content:"";position:absolute;top:-10px;left:25%;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:var(--ink)}
+.bubble.right::before{left:75%}
+.bubble.none::before{display:none}
+.part{font-weight:700;color:var(--dim)}
+.breath{align-self:center;width:150px;height:150px;border-radius:50%;background:var(--panel2);border:4px solid var(--mint);animation:breath 8s ease-in-out infinite}
+@keyframes breath{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
+#provAct .status{min-height:1.6em}
+.field{display:flex;flex-direction:column;gap:6px}
+.field input{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--night);color:var(--ink);font:inherit;padding:8px 14px}
+</style>
+<section id="v-prov" class="view" hidden>
+  <h1>Gör hela provet</h1>
+  <div id="provStart" class="view">
+    <p class="lead" style="margin-top:0">Här övar du på hur det är att vara på provet. Två lärare tar emot dig, precis som på riktigt. De är snälla och det är bara på låtsas. Du bestämmer takten och kan avbryta när du vill.</p>
+    <div class="panel">
+      <div class="field"><label class="label" for="provNamn">Vad heter du?</label><input type="text" id="provNamn" maxlength="30" placeholder="Skriv ditt namn"></div>
+      <div><div class="label">Hur långt prov?</div><div class="chips" id="provLen"></div></div>
+      <div><div class="label">Vad gör lärarna när du sjunger?</div><div class="chips" id="provLook"></div></div>
+      <div id="provTtsOpt" hidden><div class="label">Ska lärarna prata högt?</div><div class="chips" id="provTts"></div></div>
+      <div><div class="label">Hur känns det just nu?</div><div class="chips" id="provBefore"></div></div>
+      <div class="row"><button class="btn go" id="provGo">Gå till provrummet</button></div>
+      <p class="part" id="provHist"></p>
+    </div>
+    <div class="tips">
+      <h3>Modighetstrappan</h3>
+      <ul>
+        <li>Börja med att lärarna tittar i sina papper.</li>
+        <li>När det känns okej: låt lärarna titta på dig.</li>
+        <li>Nästa steg: be någon hemma sitta bredvid och lyssna medan du gör provet.</li>
+        <li>Sista steget: sjung för någon du inte träffar så ofta, till exempel en granne eller släkting.</li>
+      </ul>
+    </div>
+  </div>
+  <div id="provScene" class="view" hidden>
+    <p class="part" id="provPart"></p>
+    <div class="room" id="provRoom"><figure id="fig-maja"></figure><figure id="fig-anders"></figure></div>
+    <div class="bubble" id="provBubble" aria-live="polite"><b></b><span></span></div>
+    <div class="panel" id="provAct" hidden>
+      <p class="status" id="provPrompt"></p>
+      <div class="breath" id="provBreath" hidden></div>
+      <div class="lyrics" id="provLyrics" hidden></div>
+      <div class="legend" id="provLegend" hidden><span><b></b>Du</span><span><b class="t"></b>Maja</span></div>
+      <button class="pad" id="provPad" hidden disabled>Klappa här</button>
+    </div>
+    <div class="row"><button class="btn go" id="provNext" hidden>Fortsätt</button><button class="btn" id="provQuit">Avbryt provet</button></div>
+  </div>
+  <div id="provEnd" class="panel" hidden>
+    <h2 style="font-size:2rem">Du gjorde hela provet!</h2>
+    <p id="provEndText"></p>
+    <div><div class="label">Hur känns det nu?</div><div class="chips" id="provAfter"></div></div>
+    <p class="status" id="provFeel"></p>
+    <div class="row"><button class="btn go" id="provAgain">Gör provet igen</button><a class="btn" href="#hem" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">Till vägen</a></div>
+  </div>
+</section>
+
 <div id="toast" hidden role="status"><span class="big"></span><p></p><button class="btn go">Hurra!</button></div>
 </div>
 <script>
@@ -266,8 +351,8 @@ const rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
 
 /* ---------- Sparat ---------- */
 const KEY='musikprov-v1';
-const save={stars:{melodi:0,rytm:0,blinka:0,sangrum:0},level:{melodi:1,rytm:1},tonic:60,bpm:92,lines:6,full:false,songs:{ida:{start:60},egen:{start:60,titel:''}}};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Object.assign(save.stars,s.stars);Object.assign(save.level,s.level);if(s.tonic)save.tonic=s.tonic;if(s.bpm)save.bpm=s.bpm;if(s.lines)save.lines=s.lines;save.full=!!s.full;if(s.songs){Object.assign(save.songs.ida,s.songs.ida);Object.assign(save.songs.egen,s.songs.egen);}}}catch(e){}
+const save={prov:{namn:'',len:'hel',look:'ner',tts:true,n:0,log:[]},stars:{melodi:0,rytm:0,blinka:0,sangrum:0,prov:0},level:{melodi:1,rytm:1},tonic:60,bpm:92,lines:6,full:false,songs:{ida:{start:60},egen:{start:60,titel:''}}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Object.assign(save.stars,s.stars);Object.assign(save.level,s.level);if(s.tonic)save.tonic=s.tonic;if(s.bpm)save.bpm=s.bpm;if(s.lines)save.lines=s.lines;save.full=!!s.full;if(s.prov)Object.assign(save.prov,s.prov);if(s.songs){Object.assign(save.songs.ida,s.songs.ida);Object.assign(save.songs.egen,s.songs.egen);}}}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
 const STOPS=[[8,'🥁','trumman'],[20,'🎺','trumpeten'],[35,'🎻','fiolen'],[50,'🎸','gitarren'],[70,'🎹','pianot'],[90,'🎷','saxofonen'],[115,'🎤','mikrofonen'],[140,'🌟','scenen']];
 const totalStars=()=>Object.values(save.stars).reduce((a,b)=>a+b,0);
@@ -457,16 +542,23 @@ async function micOn(){
   micUI();
 }
 function micOff(){halt();if(mic.stream)mic.stream.getTracks().forEach(t=>t.stop());mic.state='off';mic.stream=null;micUI();}
-function micUI(){const b=$('#micBtn');b.setAttribute('aria-pressed',mic.state==='on');b.textContent=mic.state==='on'?'Mikrofon: på':'Mikrofon: av';}
+function micUI(){$('#ryMicHint').hidden=!MIC_POSSIBLE||mic.state==='on';const b=$('#micBtn');b.setAttribute('aria-pressed',mic.state==='on');b.textContent=mic.state==='on'?'Mikrofon: på':'Mikrofon: av';}
+// Den gröna remsan överst visar när appen lyssnar, och hur starkt den hör
+function setEar(mode){
+  $('#ear').hidden=!mode;document.body.classList.toggle('listening',!!mode);
+  if(mode)$('#earText').textContent=mode==='clap'?'Jag lyssnar. Klappa nu!':'Jag lyssnar. Sjung nu!';
+}
+function earLevel(v){$('#earLvl').style.width=Math.min(100,Math.round(v*260))+'%';}
 function startListening(onFrame){
-  stopListening();frames=[];const t0=performance.now();
+  stopListening();frames=[];const t0=performance.now();setEar('sing');
   listenTimer=setInterval(()=>{
     mic.analyser.getFloatTimeDomainData(mic.buf);
+    let pk=0;for(let i=0;i<2048;i+=8){const a=Math.abs(mic.buf[i]);if(a>pk)pk=a;}earLevel(pk);
     const f=detectPitch(mic.buf,AC.sampleRate),fr={t:(performance.now()-t0)/1000,m:f?69+12*Math.log2(f/440):null};
     frames.push(fr);if(onFrame)onFrame(fr);
   },33);
 }
-function stopListening(){if(listenTimer){clearInterval(listenTimer);listenTimer=null;}}
+function stopListening(){if(listenTimer){clearInterval(listenTimer);listenTimer=null;setEar(null);}}
 // Lyssnar tills sången tystnat och ger tillbaka betyget
 function listenAndJudge(target,approxDur,onFrame,cb){
   let voiced=0,last=0;
@@ -560,14 +652,16 @@ window.addEventListener('resize',melDraw);
 const ry={target:null,taps:[],phase:'idle',timer:null};
 const ryStatus=t=>$('#ryStatus').textContent=t;
 let clapTimer=null;
-stoppers.push(()=>{clearTimeout(ry.timer);clearInterval(clapTimer);ry.phase='idle';$('#ryPad').disabled=true;});
+function clapStop(){if(clapTimer){clearInterval(clapTimer);clapTimer=null;setEar(null);}}
+stoppers.push(()=>{clearTimeout(ry.timer);clapStop();ry.phase='idle';$('#ryPad').disabled=true;});
 // Med mikrofonen på räknas riktiga handklapp: ett plötsligt starkt ljud är ett klapp
-function clapListen(){
-  clearInterval(clapTimer);let floor=0.02,last=0;
+function clapListen(onClap){
+  clapStop();let floor=0.02,last=0;setEar('clap');
   clapTimer=setInterval(()=>{
     mic.fast.getFloatTimeDomainData(mic.fbuf);let pk=0;for(let i=0;i<256;i++){const a=Math.abs(mic.fbuf[i]);if(a>pk)pk=a;}
     const now=performance.now();
-    if(pk>Math.max(0.12,floor*4)&&now-last>130){last=now;ryTap();}
+    earLevel(pk);
+    if(pk>Math.max(0.12,floor*4)&&now-last>130){last=now;onClap();}
     floor+=(Math.min(pk,0.3)-floor)*0.02;
   },8);
 }
@@ -578,7 +672,7 @@ function ryListen(isNew){
   ry.taps=[];ry.phase='play';$('#ryResult').innerHTML='';$('#ryAgain').disabled=false;
   newBus();const {onsets,bpm,beats}=ry.target,beat=60/bpm,t0=AC.currentTime+0.25,ev=[];
   onsets.forEach(o=>{clap(t0+o*beat);ev.push({t:t0+o*beat,fn:pulse});});
-  ev.push({t:t0+beats*beat,fn:()=>{ry.phase='tap';$('#ryPad').disabled=false;if(mic.state==='on'){clapListen();ryStatus('Din tur! Klappa rytmen med händerna.');}else ryStatus('Din tur! Klappa rytmen på knappen.');}});
+  ev.push({t:t0+beats*beat,fn:()=>{ry.phase='tap';$('#ryPad').disabled=false;if(mic.state==='on'){clapListen(ryTap);ryStatus('Din tur! Klappa rytmen med händerna.');}else ryStatus('Din tur! Klappa rytmen på knappen.');}});
   ryStatus('Lyssna …');schedule(ev);
 }
 function ryTap(){
@@ -588,7 +682,7 @@ function ryTap(){
   ry.timer=setTimeout(ryJudge,(ry.taps.length>=ry.target.onsets.length?1.3:2.6)*beat*1000);
 }
 function ryJudge(){
-  ry.phase='idle';clearInterval(clapTimer);$('#ryPad').disabled=true;
+  ry.phase='idle';clapStop();$('#ryPad').disabled=true;
   const beat=60/ry.target.bpm,T=ry.target.onsets.map(o=>o*beat),r=scoreRhythm(T,ry.taps,beat);
   const total=ry.target.beats*beat,tl=document.createElement('div');tl.className='tl';
   const lane=(name,cls,ts)=>{const l=document.createElement('div');l.className='lane '+cls;l.dataset.name=name;ts.forEach(t=>{const i=document.createElement('i');i.style.left=Math.min(97,3+t/total*92)+'%';l.appendChild(i);});tl.appendChild(l);};
@@ -602,7 +696,7 @@ chips($('#ryLevels'),[[1,'Kort'],[2,'Längre'],[3,'Knepig']],()=>save.level.rytm
 $('#ryNew').onclick=()=>ryListen(true);
 $('#ryAgain').onclick=()=>ryListen(false);
 $('#ryPad').addEventListener('pointerdown',e=>{e.preventDefault();ryTap();});
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&ry.phase==='tap'&&!e.repeat){e.preventDefault();ryTap();}});
+document.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.target.tagName==='INPUT')return;if(ry.phase==='tap'){e.preventDefault();ryTap();}else if(prov.tap){e.preventDefault();prov.tap();}});
 
 /* ---------- Blinka lilla stjärna ---------- */
 const A=[0,0,7,7,9,9,7],B=[5,5,4,4,2,2,0],Cc=[7,7,5,5,4,4,2];
@@ -612,20 +706,21 @@ const BL_TXT=[L1,L2,['Fjär-','ran','lock-','ar','du','min','syn,'],['lik','en',
 $('#blLyrics').innerHTML=BL_TXT.map((ln,L)=>'<div>'+ln.map((s,k)=>`<span id="syl-${L}-${k}">${s.replace('-','')}</span>${s.endsWith('-')?'':' '}`).join('')+'</div>').join('');
 const bl={mode:'med',first:'me',help:true,stTonic:null,solo:false};
 const blStatus=t=>$('#blStatus').textContent=t;
-function clearHl(){$$('#blLyrics .me,#blLyrics .them').forEach(e=>e.classList.remove('me','them'));}
-function hl(L,k,cls){$$('#blLyrics .'+cls).forEach(e=>e.classList.remove(cls));$(`#syl-${L}-${k}`).classList.add(cls);}
+function clearHl(){$$('.lyrics .me,.lyrics .them').forEach(e=>e.classList.remove('me','them'));}
+function hl(L,k,cls,pre='syl'){$$('.lyrics .'+cls).forEach(e=>e.classList.remove(cls));$(`#${pre}-${L}-${k}`).classList.add(cls);}
 stoppers.push(()=>{clearHl();bl.solo=false;});
-function blPlay(parts,onDone){
+function blPlay(parts,onDone,o={}){
+  const blStatus=o.status||(t=>$('#blStatus').textContent=t),pre=o.pre||'syl';
   halt();audio();newBus();$('#blResult').innerHTML='';
   const beat=60/save.bpm,tonic=save.tonic,ev=[];let t0=AC.currentTime+0.2;
   note(tonic,t0,beat*1.8,{vol:.5});blStatus('Lyssna på starttonen …');
   for(let i=0;i<4;i++){tick(t0+beat*(2+i));ev.push({t:t0+beat*(2+i),fn:()=>blStatus('Räkna in: '+'1 2 3 4'.slice(0,i*2+1))});}
   t0+=beat*6;ev.push({t:t0,fn:()=>blStatus('Sjung!')});
-  const nL=save.lines;
+  const nL=o.lines||save.lines;
   for(const p of parts)BL_DEG.slice(0,nL).forEach((line,L)=>line.forEach((dg,k)=>{
     const t=t0+(p.offset+L*8+k)*beat;
     if(p.vol>0)note(tonic+dg,t,(k===6?1.85:0.92)*beat,{voice:p.voice,vol:p.vol});
-    ev.push({t,fn:()=>hl(L,k,p.cls)});
+    ev.push({t,fn:()=>hl(L,k,p.cls,pre)});
   }));
   ev.push({t:t0+(Math.max(...parts.map(p=>p.offset))+nL*8)*beat+0.2,fn:()=>{clearHl();if(nL===6)setFull();onDone();}});
   schedule(ev);
@@ -724,10 +819,198 @@ $$('.song').forEach(card=>{
 });
 const titel=$('#egenTitel');titel.value=save.songs.egen.titel||'';titel.oninput=()=>{save.songs.egen.titel=titel.value;persist();};
 
+/* ---------- Hela provet (rollspel) ---------- */
+const P=save.prov,prov={tok:0,tap:null,before:0};
+class Quit extends Error{}
+const FEEL=[[1,'Lugn'],[2,'Lite pirrig'],[3,'Ganska nervös'],[4,'Jättenervös']];
+function avatar(kind){
+  const m=kind==='maja',skin=m?'#f2c9a5':'#e3b08e',hair=m?'#7a3b1e':'#3a3340',top=m?'var(--coral)':'var(--mint)',ink='#2a2030';
+  return `<svg class="av" id="av-${kind}" viewBox="0 0 120 140" aria-hidden="true">
+  <path d="M12 140c0-30 21-44 48-44s48 14 48 44z" fill="${top}"/><rect x="51" y="82" width="18" height="20" rx="7" fill="${skin}"/>
+  ${m?`<circle cx="60" cy="16" r="13" fill="${hair}"/>`:''}
+  <ellipse cx="60" cy="56" rx="32" ry="35" fill="${skin}"/>
+  ${m?`<path d="M27 58c-2-28 13-41 33-41s35 13 33 41c-7-15-19-22-33-22s-26 7-33 22z" fill="${hair}"/><circle cx="40" cy="70" r="6" fill="#ff8b78" opacity=".35"/><circle cx="80" cy="70" r="6" fill="#ff8b78" opacity=".35"/>`
+     :`<path d="M28 50c0-23 14-32 32-32s32 9 32 32c-6-10-17-14-32-14s-26 4-32 14z" fill="${hair}"/><g fill="none" stroke="${ink}" stroke-width="2.5"><circle cx="46" cy="58" r="10.5"/><circle cx="74" cy="58" r="10.5"/><path d="M56.5 58h7"/></g>`}
+  <g class="eyes" fill="${ink}"><circle cx="46" cy="58" r="4.2"/><circle cx="74" cy="58" r="4.2"/></g>
+  <path class="mouth" d="M49 74q11 9 22 0" fill="none" stroke="#7a2a2a" stroke-width="3" stroke-linecap="round"/><ellipse class="mo" cx="60" cy="77" rx="7" ry="5" fill="#7a2a2a"/>
+  ${m?`<rect x="8" y="120" width="66" height="18" rx="3" fill="#f6f2e4"/><g fill="${ink}"><rect x="17" y="120" width="5" height="11"/><rect x="28" y="120" width="5" height="11"/><rect x="46" y="120" width="5" height="11"/><rect x="57" y="120" width="5" height="11"/></g>`
+     :`<rect x="70" y="100" width="36" height="34" rx="4" fill="#f6f2e4" transform="rotate(-8 88 117)"/><g stroke="#b3bce0" stroke-width="2"><path d="M77 112l20-3M78 119l20-3M79 126l14-2"/></g><path class="pen" d="M96 104l8 16" stroke="#ffd447" stroke-width="4.5" stroke-linecap="round"/>`}
+  </svg>${m?'Maja':'Anders'}`;
+}
+$('#fig-maja').innerHTML=avatar('maja');$('#fig-anders').innerHTML=avatar('anders');
+$('#provLyrics').innerHTML=BL_TXT.map((ln,L)=>'<div>'+ln.map((s,k)=>`<span id="psyl-${L}-${k}">${s.replace('-','')}</span>${s.endsWith('-')?'':' '}`).join('')+'</div>').join('');
+// talk: vem pratar. listen: barnets tur, då tittar lärarna enligt inställningen och Anders antecknar
+function pose(talk,listen){
+  for(const k of ['maja','anders']){const a=$('#av-'+k);a.classList.toggle('talk',talk===k);a.classList.toggle('down',!!listen&&P.look==='ner');a.classList.toggle('write',!!listen&&k==='anders');}
+}
+// Svenska röster hämtas på nytt inför varje replik, eftersom webbläsaren kan byta ut röstlistan
+let svVoice=null;
+function svVoices(){
+  try{return speechSynthesis.getVoices().filter(v=>/^sv([-_]|$)/i.test(v.lang)).sort((x,y)=>(y.localService?1:0)-(x.localService?1:0));}catch(e){return[];}
+}
+function loadVoices(){svVoice=svVoices()[0]||null;$('#provTtsOpt').hidden=!svVoice;}
+try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices);}catch(e){}
+let speakTimer=null;
+function hush(){clearTimeout(speakTimer);try{speechSynthesis.cancel();}catch(e){}}
+function speak(text,who){
+  if(!P.tts)return;
+  hush();
+  // Liten paus efter avbrottet, annars kan webbläsaren tappa röstvalet och läsa med standardrösten
+  speakTimer=setTimeout(()=>{
+    try{
+      const vs=svVoices();if(!vs.length)return;   // hellre tyst än fel språk
+      const u=new SpeechSynthesisUtterance(text.replace(/[“”"]/g,''));
+      u.voice=who==='anders'&&vs[1]?vs[1]:vs[0];u.lang='sv-SE';u.rate=.95;u.pitch=who==='anders'?.85:1.1;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  },120);
+}
+const alive=t=>{if(t!==prov.tok)throw new Quit();};
+const pause=s=>new Promise(r=>setTimeout(r,s*1000));
+function waitBtn(label){return new Promise(res=>{const b=$('#provNext');b.textContent=label;b.hidden=false;b.onclick=()=>{b.hidden=true;res();};});}
+function bubble(who,text){const b=$('#provBubble');b.className='bubble'+(who==='anders'?' right':who==='maja'?'':' none');b.querySelector('b').textContent=who==='maja'?'Maja':who==='anders'?'Anders':'Utanför dörren';b.querySelector('span').textContent=text;}
+async function say(t,who,text,label){alive(t);act(null);pose(who,false);bubble(who,text);speak(text,who);await waitBtn(label||'Fortsätt');hush();pose(null,false);alive(t);}
+// Visar övningsrutan: text plus det som behövs (sångtext, klappknapp)
+function act(prompt,o={}){
+  $('#provAct').hidden=prompt==null;if(prompt==null)return;
+  $('#provPrompt').textContent=prompt;$('#provBreath').hidden=!o.breath;$('#provLyrics').hidden=!o.lyrics;$('#provLegend').hidden=!o.legend;$('#provPad').hidden=!o.pad;
+  if(o.lyrics)[...$('#provLyrics').children].forEach((d,i)=>d.classList.toggle('off',i>=o.lyrics));
+}
+function playSeq(notes){
+  halt();audio();newBus();const t0=AC.currentTime+0.15;notes.forEach(n=>note(n.m,t0+n.t,n.d,{vol:.55}));
+  return new Promise(r=>schedule([{t:t0+Math.max(...notes.map(n=>n.t+n.d))+0.3,fn:r}]));
+}
+const tone=m=>playSeq([{m,t:0,d:1.6}]);
+// Barnets tur att sjunga. auto: med mikrofon går provet vidare när sången tystnat
+function turnSing(t,prompt,o={}){
+  alive(t);act(prompt,o);pose(null,true);
+  return new Promise(res=>{
+    const done=()=>{stopListening();$('#provNext').hidden=true;pose(null,false);res();};
+    if(mic.state==='on'){let voiced=0,last=0;startListening(f=>{if(f.m!=null){voiced++;last=f.t;}if(o.auto&&voiced>=6&&f.t-last>1.8)done();});}
+    const b=$('#provNext');b.textContent='Jag har sjungit klart';b.hidden=false;b.onclick=done;
+  });
+}
+function turnClap(t,target){
+  alive(t);act(mic.state==='on'?'Din tur! Klappa samma rytm med händerna.':'Din tur! Klappa samma rytm på knappen.',{pad:true});pose(null,true);
+  const pad=$('#provPad'),beat=60/target.bpm;
+  return new Promise(res=>{
+    let n=0,timer=null;
+    const fin=()=>{clearTimeout(timer);clapStop();prov.tap=null;pad.disabled=true;$('#provNext').hidden=true;pose(null,false);res();};
+    prov.tap=()=>{n++;if(mic.state!=='on')clap(AC.currentTime,0.6,master);pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),110);
+      clearTimeout(timer);timer=setTimeout(fin,(n>=target.onsets.length?1.4:2.8)*beat*1000);};
+    pad.disabled=false;if(mic.state==='on')clapListen(()=>prov.tap&&prov.tap());
+    const b=$('#provNext');b.textContent='Jag har klappat klart';b.hidden=false;b.onclick=fin;
+  });
+}
+$('#provPad').addEventListener('pointerdown',e=>{e.preventDefault();if(prov.tap)prov.tap();});
+function playClaps(target){
+  halt();audio();newBus();const beat=60/target.bpm,t0=AC.currentTime+0.25,pad=$('#provPad'),ev=[];
+  target.onsets.forEach(o=>{clap(t0+o*beat);ev.push({t:t0+o*beat,fn:()=>{pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),110);}});});
+  return new Promise(r=>{ev.push({t:t0+target.beats*beat,fn:r});schedule(ev);});
+}
+function part(n,name){$('#provPart').textContent=n?`Del ${n} av 5: ${name}`:'';}
+
+async function provRun(){
+  const t=++prov.tok,kort=P.len==='kort',nm=P.namn.trim(),N=nm?' '+nm:'',more=['Tack! Här kommer en till.','Fint. Lyssna på nästa.','Bra. Vi tar en till.'];
+  $('#provStart').hidden=true;$('#provEnd').hidden=true;$('#provScene').hidden=false;$('#provRoom').hidden=true;part(0);window.scrollTo(0,0);
+  try{
+    audio();bubble(null,'Du står utanför provrummet. Ta några lugna andetag innan du knackar. Andas in när ringen växer och andas ut när den krymper.');
+    act('Andas in … och ut …',{breath:true});await waitBtn('Jag är redo. Knacka på!');alive(t);
+    act(null);halt();newBus();[0,.22,.44].forEach(d=>note(43,AC.currentTime+.05+d,.09,{vol:.8}));await pause(1.1);alive(t);
+    $('#provRoom').hidden=false;
+    await say(t,'maja',`Hej${N}, välkommen in! Jag heter Maja, och det här är Anders.`);
+    await say(t,'anders','Hej! Jag sitter mest här och skriver lite. Det är inget konstigt, jag skriver bara upp vad vi gör.');
+    await say(t,'maja','Det är helt okej att vara nervös. Det är nästan alla som kommer hit. Du behöver inte klara allt. Ska vi börja?','Ja, vi börjar');
+
+    part(1,'Härma toner');
+    await say(t,'maja','Först får du härma mig. Jag spelar några toner på pianot, och sedan sjunger du samma sak på "la".','Jag lyssnar');
+    const lv=kort?[1,2]:[1,2,3,3];
+    for(let i=0;i<lv.length;i++){
+      const m=genMelody(lv[i]);act('Lyssna …');await playSeq(m.notes);alive(t);
+      await turnSing(t,'Din tur! Sjung samma sak.',{auto:true});alive(t);
+      if(i<lv.length-1)await say(t,'maja',more[i%3],'Jag lyssnar');
+    }
+    await say(t,'maja','Tack, det där gick fint.');
+
+    part(2,'Härma rytmer');
+    await say(t,'maja','Nu ska du få klappa. Jag klappar en rytm, och sedan klappar du likadant.','Jag lyssnar');
+    const rl=kort?[1,1]:[1,2,2];
+    for(let i=0;i<rl.length;i++){
+      const r=genRhythm(rl[i]);act('Lyssna …',{pad:true});await playClaps(r);alive(t);
+      await turnClap(t,r);alive(t);
+      if(i<rl.length-1)await say(t,'maja',more[i%3],'Jag lyssnar');
+    }
+    await say(t,'maja','Bra klappat!');
+
+    part(3,'Blinka lilla stjärna');
+    const nL=kort?2:6;
+    await say(t,'maja',`Nu vill jag höra dig sjunga Blinka lilla stjärna, ${kort?'de två första raderna':'hela första versen'}. Du får en startton av mig, och sedan sjunger du själv. Texten ligger framför dig.`,'Ge mig starttonen');
+    act('Lyssna på starttonen …',{lyrics:nL});await tone(save.tonic);alive(t);
+    await turnSing(t,'Sjung när du är redo.',{lyrics:nL});alive(t);if(!kort)setFull();
+    await say(t,'maja','Tack, vad fint. Nu får du en annan startton. Sjung bara första raden, "Blinka lilla stjärna där", från den nya tonen.','Ge mig tonen');
+    let prev=save.tonic;
+    for(let i=0;i<(kort?1:2);i++){
+      let m;do{m=57+rand(9);}while(Math.abs(m-prev)<2);prev=m;
+      act('Lyssna på starttonen …',{lyrics:1});await tone(m);alive(t);
+      await turnSing(t,'Sjung första raden från den tonen.',{lyrics:1,auto:true});alive(t);
+      if(!kort&&i===0)await say(t,'maja','Bra. Här kommer en ny ton.','Ge mig tonen');
+    }
+    await say(t,'maja','Nu sjunger vi kanon. Du börjar, och jag kommer in när du har sjungit första raden. Fortsätt på din egen melodi, även när jag sjunger något annat.');
+    await say(t,'maja','Du får starttonen. Sedan räknar jag in: ett, två, tre, fyra.','Starta kanon');
+    act('',{lyrics:nL,legend:true});pose(null,true);$('#av-maja').classList.remove('down');
+    await new Promise(r=>blPlay([{offset:8,voice:'flute',vol:.5,cls:'them'},{offset:0,voice:'piano',vol:kort?.18:0,cls:'me'}],r,{status:x=>$('#provPrompt').textContent=x,pre:'psyl',lines:nL}));alive(t);
+    await say(t,'maja','Tack! Kanon är svårt, och du höll i hela vägen.');
+
+    part(4,'Idas sommarvisa');
+    await say(t,'maja','Nu är det dags för Idas sommarvisa, första versen. Ta fram din text om du vill ha den. Du får en startton av mig.','Ge mig starttonen');
+    act('Lyssna på starttonen …');await tone(save.songs.ida.start);alive(t);
+    await turnSing(t,'Sjung när du är redo. Ta den tid du behöver.');alive(t);
+    await say(t,'anders','Tack, det var fint att höra.');
+
+    part(5,'Din egen låt');
+    const titel=(save.songs.egen.titel||'').trim();
+    await say(t,'maja',`Sist får du sjunga låten du har valt själv${titel?', '+titel:''}. Det ska bli roligt att höra! Här kommer din startton.`,'Ge mig starttonen');
+    act('Lyssna på starttonen …');await tone(save.songs.egen.start);alive(t);
+    await turnSing(t,'Sjung när du är redo.');alive(t);
+
+    part(0);
+    await say(t,'maja',`Tack${N}, det var allt för i dag. Du var modig som sjöng för oss.`);
+    await say(t,'anders','Tack för att vi fick lyssna. Hej då!','Hej då!');
+    provDone(kort);
+  }catch(e){if(!(e instanceof Quit))throw e;}
+}
+function provDone(kort){
+  halt();P.n++;const n=kort?6:12;
+  $('#provScene').hidden=true;$('#provEnd').hidden=false;$('#provFeel').textContent='';
+  $('#provEndText').textContent=`Du fick ${n} stjärnor. Du har nu gjort provet ${P.n} ${P.n===1?'gång':'gånger'}. Varje gång blir det lite mer vant.`;
+  let after=0;
+  chips($('#provAfter'),FEEL,()=>after,v=>{
+    const first=!after;after=v;
+    if(first)P.log.push({b:prov.before,a:v});else P.log[P.log.length-1].a=v;
+    P.log=P.log.slice(-20);persist();
+    $('#provFeel').textContent=prov.before&&v<prov.before?'Det kändes lugnare efteråt än innan. Så brukar det bli när man övar.':v>=3?'Det är okej att det pirrar. Du gjorde det ändå, och det är modigt.':'Vad bra! Varje gång du övar blir det lite lättare.';
+  });
+  award('prov',n);window.scrollTo(0,0);
+}
+function provQuit(){
+  prov.tok++;prov.tap=null;hush();clapStop();
+  $('#provScene').hidden=true;$('#provEnd').hidden=true;$('#provStart').hidden=false;$('#provNext').hidden=true;provStartUI();
+}
+function provStartUI(){
+  prov.before=0;chips($('#provBefore'),FEEL,()=>prov.before,v=>prov.before=v);
+  const l=P.log[P.log.length-1];
+  $('#provHist').textContent=P.n?`Du har gjort provet ${P.n} ${P.n===1?'gång':'gånger'}.`+(l&&l.b&&l.a?` Förra gången: ${FEEL[l.b-1][1].toLowerCase()} innan, ${FEEL[l.a-1][1].toLowerCase()} efteråt.`:''):'';
+}
+$('#provNamn').value=P.namn||'';$('#provNamn').oninput=e=>{P.namn=e.target.value;persist();};
+chips($('#provLen'),[['kort','Kort prov'],['hel','Hela provet']],()=>P.len,v=>{P.len=v;persist();});
+chips($('#provLook'),[['ner','Tittar i sina papper'],['ser','Tittar på mig']],()=>P.look,v=>{P.look=v;persist();});
+chips($('#provTts'),[[true,'Ja'],[false,'Nej']],()=>P.tts,v=>{P.tts=v;persist();});
+$('#provGo').onclick=provRun;$('#provAgain').onclick=provQuit;$('#provQuit').onclick=()=>{provQuit();halt();};
+
 /* ---------- Navigering ---------- */
-const VIEWS=['hem','melodi','rytm','blinka','sangrum'];
+const VIEWS=['hem','melodi','rytm','blinka','sangrum','prov'];
 function route(){
-  halt();const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hem';
+  provQuit();halt();const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hem';
   VIEWS.forEach(n=>$('#v-'+n).hidden=n!==v);
   const a=$('#homeLink');a.textContent=v==='hem'?'Musikklassprovet':'Alla övningar';a.classList.toggle('back',v!=='hem');
   if(v==='melodi')melDraw();if(v==='hem')renderRoad();if(v==='blinka')blIntro();
