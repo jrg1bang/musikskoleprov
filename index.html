@@ -278,11 +278,12 @@ canvas{display:block;width:100%;height:170px;background:var(--night);border-radi
 .av{display:block;width:100%;height:auto;transition:transform .2s}
 .av .eyes{transition:transform .35s}
 .av.down .eyes{transform:translateY(6px)}
-.av .mo{display:none;transform-origin:60px 77px}
+.av .mo{opacity:0;transform-origin:60px 77px;transition:transform .07s ease-out}
+.av .mouth{transition:opacity .08s}
 .av.talk{transform:scale(1.06)}
-.av.talk .mo{display:block;animation:talk .26s infinite alternate}
-.av.talk .mouth{display:none}
-@keyframes talk{from{transform:scaleY(.25)}to{transform:scaleY(1.15)}}
+.av .lids{transform-origin:60px 58px;animation:blink 4.6s infinite}
+#av-anders .lids{animation-delay:-1.7s;animation-duration:5.3s}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
 .av.write .pen{animation:write .45s infinite alternate}
 @keyframes write{to{transform:translate(5px,3px)}}
 .bubble{position:relative;background:var(--ink);color:#1a1640;border-radius:20px;padding:14px 18px;font-size:1.15rem;font-weight:600;min-height:4.6em}
@@ -827,12 +828,12 @@ function avatar(kind){
   const m=kind==='maja',skin=m?'#f2c9a5':'#e3b08e',hair=m?'#7a3b1e':'#3a3340',top=m?'var(--coral)':'var(--mint)',ink='#2a2030';
   return `<svg class="av" id="av-${kind}" viewBox="0 0 120 140" aria-hidden="true">
   <path d="M12 140c0-30 21-44 48-44s48 14 48 44z" fill="${top}"/><rect x="51" y="82" width="18" height="20" rx="7" fill="${skin}"/>
-  ${m?`<circle cx="60" cy="16" r="13" fill="${hair}"/>`:''}
+  <g class="head">${m?`<circle cx="60" cy="16" r="13" fill="${hair}"/>`:''}
   <ellipse cx="60" cy="56" rx="32" ry="35" fill="${skin}"/>
   ${m?`<path d="M27 58c-2-28 13-41 33-41s35 13 33 41c-7-15-19-22-33-22s-26 7-33 22z" fill="${hair}"/><circle cx="40" cy="70" r="6" fill="#ff8b78" opacity=".35"/><circle cx="80" cy="70" r="6" fill="#ff8b78" opacity=".35"/>`
      :`<path d="M28 50c0-23 14-32 32-32s32 9 32 32c-6-10-17-14-32-14s-26 4-32 14z" fill="${hair}"/><g fill="none" stroke="${ink}" stroke-width="2.5"><circle cx="46" cy="58" r="10.5"/><circle cx="74" cy="58" r="10.5"/><path d="M56.5 58h7"/></g>`}
-  <g class="eyes" fill="${ink}"><circle cx="46" cy="58" r="4.2"/><circle cx="74" cy="58" r="4.2"/></g>
-  <path class="mouth" d="M49 74q11 9 22 0" fill="none" stroke="#7a2a2a" stroke-width="3" stroke-linecap="round"/><ellipse class="mo" cx="60" cy="77" rx="7" ry="5" fill="#7a2a2a"/>
+  <g class="eyes" fill="${ink}"><g class="lids"><circle cx="46" cy="58" r="4.2"/><circle cx="74" cy="58" r="4.2"/></g></g>
+  <path class="mouth" d="M49 74q11 9 22 0" fill="none" stroke="#7a2a2a" stroke-width="3" stroke-linecap="round"/><ellipse class="mo" cx="60" cy="77" rx="8" ry="6.5" fill="#7a2a2a"/></g>
   ${m?`<rect x="8" y="120" width="66" height="18" rx="3" fill="#f6f2e4"/><g fill="${ink}"><rect x="17" y="120" width="5" height="11"/><rect x="28" y="120" width="5" height="11"/><rect x="46" y="120" width="5" height="11"/><rect x="57" y="120" width="5" height="11"/></g>`
      :`<rect x="70" y="100" width="36" height="34" rx="4" fill="#f6f2e4" transform="rotate(-8 88 117)"/><g stroke="#b3bce0" stroke-width="2"><path d="M77 112l20-3M78 119l20-3M79 126l14-2"/></g><path class="pen" d="M96 104l8 16" stroke="#ffd447" stroke-width="4.5" stroke-linecap="round"/>`}
   </svg>${m?'Maja':'Anders'}`;
@@ -850,19 +851,60 @@ function svVoices(){
 }
 function loadVoices(){svVoice=svVoices()[0]||null;$('#provTtsOpt').hidden=!svVoice;}
 try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices);}catch(e){}
-let speakTimer=null;
-function hush(){clearTimeout(speakTimer);try{speechSynthesis.cancel();}catch(e){}}
+// Munrörelser: varje bokstav blir en munform (öppen, rund, bred, stängd) som spelas upp i takt med talet
+const SHAPES={A:[.9,1],O:[.55,.85],E:[1,.5],C:[.8,.3],M:[.8,.08]};
+const mouth={who:null,q:[],raf:0};
+function setMouth(who,sh){
+  const a=$('#av-'+who),mo=a.querySelector('.mo'),sm=a.querySelector('.mouth');
+  if(!sh){mo.style.opacity=0;sm.style.opacity=1;return;}
+  sm.style.opacity=0;mo.style.opacity=1;mo.style.transform=`scale(${SHAPES[sh][0]},${SHAPES[sh][1]})`;
+}
+function visemes(text,unit){
+  const out=[];let t=0;
+  for(const ch of text.toLowerCase()){
+    let sh=null,w=0;
+    if('aä'.includes(ch)){sh='A';w=1.35;}else if('oåuöy'.includes(ch)){sh='O';w=1.35;}else if('eié'.includes(ch)){sh='E';w=1.2;}
+    else if('mbp'.includes(ch)){sh='M';w=.9;}else if(/[a-z]/.test(ch)){sh='C';w=.75;}
+    else if(ch===' ')w=.5;else if(',;:'.includes(ch))w=3.5;else if('.!?…'.includes(ch))w=6;
+    if(w){out.push({t,sh});t+=w*unit;}
+  }
+  out.push({t,sh:null});return out;
+}
+function mouthTick(){
+  mouth.raf=0;const now=performance.now(),q=mouth.q;let cur;
+  while(q.length&&q[0].t<=now)cur=q.shift();
+  if(cur)setMouth(mouth.who,cur.sh);
+  if(q.length)mouth.raf=requestAnimationFrame(mouthTick);
+}
+function mouthPlay(who,seq){
+  const t0=performance.now();if(mouth.who&&mouth.who!==who)setMouth(mouth.who,null);
+  mouth.who=who;mouth.q=seq.map(x=>({t:t0+x.t,sh:x.sh}));
+  if(!mouth.raf)mouth.raf=requestAnimationFrame(mouthTick);
+}
+function mouthStop(){mouth.q=[];for(const k of ['maja','anders'])setMouth(k,null);}
+function nod(who){try{$('#av-'+who).querySelector('.head').animate([{transform:'translateY(0)'},{transform:'translateY(2.5px) rotate(1.5deg)'},{transform:'translateY(0)'}],{duration:260,easing:'ease-out'});}catch(e){}}
+let speakTimer=null,startTimer=null,curUtt=null;
+function hush(){clearTimeout(speakTimer);clearTimeout(startTimer);curUtt=null;mouthStop();try{speechSynthesis.cancel();}catch(e){}}
 function speak(text,who){
-  if(!P.tts)return;
   hush();
+  const clean=text.replace(/[“”"]/g,''),silent=()=>mouthPlay(who,visemes(clean,70)),vs=P.tts?svVoices():[];
+  if(!vs.length){silent();return;}   // ingen svensk röst: hellre tyst än fel språk, munnen rör sig ändå
   // Liten paus efter avbrottet, annars kan webbläsaren tappa röstvalet och läsa med standardrösten
   speakTimer=setTimeout(()=>{
     try{
-      const vs=svVoices();if(!vs.length)return;   // hellre tyst än fel språk
-      const u=new SpeechSynthesisUtterance(text.replace(/[“”"]/g,''));
+      const u=new SpeechSynthesisUtterance(clean);let exact=false,started=false,words=0;
       u.voice=who==='anders'&&vs[1]?vs[1]:vs[0];u.lang='sv-SE';u.rate=.95;u.pitch=who==='anders'?.85:1.1;
-      speechSynthesis.speak(u);
-    }catch(e){}
+      // Rösten säger till vid varje nytt ord: då spelas just det ordets munformer. Annars uppskattas takten.
+      u.onstart=()=>{if(curUtt!==u)return;started=true;clearTimeout(startTimer);if(!exact)mouthPlay(who,visemes(clean,72));};
+      u.onboundary=e=>{
+        if(curUtt!==u||(e.name&&e.name!=='word'))return;
+        const w=/^[^\s,.;:!?…]+/.exec(clean.slice(e.charIndex));if(!w)return;
+        exact=true;mouthPlay(who,visemes(w[0],64));if(words++%4===0)nod(who);
+      };
+      u.onend=u.onerror=()=>{if(curUtt===u){curUtt=null;mouthStop();}};
+      curUtt=u;speechSynthesis.speak(u);
+      startTimer=setTimeout(()=>{if(curUtt===u&&!started)silent();},1500);
+    }catch(e){silent();}
   },120);
 }
 const alive=t=>{if(t!==prov.tok)throw new Quit();};
