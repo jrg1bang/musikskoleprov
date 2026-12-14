@@ -225,6 +225,7 @@ canvas{display:block;width:100%;height:170px;background:var(--night);border-radi
       <div id="blLenOpt"><div class="label">Hur mycket?</div><div class="chips" id="blLen"></div></div>
       <div id="blToneOpt"><div class="label">Startton</div><div class="chips" id="blTones"></div></div>
       <div id="blTempoOpt"><div class="label">Tempo</div><div class="chips" id="blTempo"></div></div>
+      <div id="blGapOpt" hidden><div class="label">När kommer den andra in?</div><div class="chips" id="blGap"></div></div>
       <div id="blFirstOpt" hidden><div class="label">Vem börjar?</div><div class="chips" id="blFirst"></div></div>
       <div id="blHelpOpt" hidden><div class="label">Hjälp med din stämma</div><div class="chips" id="blHelp"></div></div>
     </div>
@@ -307,6 +308,7 @@ canvas{display:block;width:100%;height:170px;background:var(--night);border-radi
     <div class="panel">
       <div class="field"><label class="label" for="provNamn">Vad heter du?</label><input type="text" id="provNamn" maxlength="30" placeholder="Skriv ditt namn"></div>
       <div><div class="label">Hur långt prov?</div><div class="chips" id="provLen"></div></div>
+      <div><div class="label">När kommer Maja in i kanon?</div><div class="chips" id="provGap"></div></div>
       <div><div class="label">Vad gör lärarna när du sjunger?</div><div class="chips" id="provLook"></div></div>
       <div id="provTtsOpt" hidden><div class="label">Ska lärarna prata högt?</div><div class="chips" id="provTts"></div></div>
       <div><div class="label">Hur känns det just nu?</div><div class="chips" id="provBefore"></div></div>
@@ -355,8 +357,8 @@ const rand=n=>Math.floor(Math.random()*n), pick=a=>a[rand(a.length)];
 
 /* ---------- Sparat ---------- */
 const KEY='musikprov-v1';
-const save={prov:{namn:'',len:'hel',look:'ner',tts:true,n:0,log:[]},stars:{melodi:0,rytm:0,blinka:0,sangrum:0,prov:0},level:{melodi:1,rytm:1},tonic:60,bpm:92,lines:6,full:false,songs:{ida:{start:60},egen:{start:60,titel:''}}};
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Object.assign(save.stars,s.stars);Object.assign(save.level,s.level);if(s.tonic)save.tonic=s.tonic;if(s.bpm)save.bpm=s.bpm;if(s.lines)save.lines=s.lines;save.full=!!s.full;if(s.prov)Object.assign(save.prov,s.prov);if(s.songs){Object.assign(save.songs.ida,s.songs.ida);Object.assign(save.songs.egen,s.songs.egen);}}}catch(e){}
+const save={prov:{namn:'',len:'hel',look:'ner',tts:true,n:0,log:[]},stars:{melodi:0,rytm:0,blinka:0,sangrum:0,prov:0},level:{melodi:1,rytm:1},tonic:60,bpm:92,kanon:2,lines:6,full:false,songs:{ida:{start:62,d:1},egen:{start:60,titel:''}}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Object.assign(save.stars,s.stars);Object.assign(save.level,s.level);if(s.tonic)save.tonic=s.tonic;if(s.bpm)save.bpm=s.bpm;if(s.lines)save.lines=s.lines;if(s.kanon)save.kanon=s.kanon;save.full=!!s.full;if(s.prov)Object.assign(save.prov,s.prov);if(s.songs){Object.assign(save.songs.ida,s.songs.ida);if(!s.songs.ida.d&&save.songs.ida.start===60)save.songs.ida.start=62;save.songs.ida.d=1;Object.assign(save.songs.egen,s.songs.egen);}}}catch(e){}
 // Nivåer som tagits bort: den som hade valt en sådan hamnar på den svåraste som finns kvar
 save.level.melodi=Math.min(2,save.level.melodi);save.level.rytm=Math.min(2,save.level.rytm);if(save.bpm>92)save.bpm=92;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
@@ -769,7 +771,7 @@ function blMode(m){
   halt();bl.mode=m;$('#blResult').innerHTML='';
   $$('#blTabs .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.mode===m));
   $('#blToneOpt').hidden=$('#blLenOpt').hidden=m==='start';$('#blTempoOpt').hidden=m==='solo'||m==='start';
-  $('#blFirstOpt').hidden=$('#blHelpOpt').hidden=$('#blLegend').hidden=m!=='kanon';
+  $('#blGapOpt').hidden=$('#blFirstOpt').hidden=$('#blHelpOpt').hidden=$('#blLegend').hidden=m!=='kanon';
   const row=$('#blButtons');row.innerHTML='';
   const btn=(label,fn,go)=>{const b=document.createElement('button');b.className='btn'+(go?' go':'');b.textContent=label;b.onclick=fn;row.appendChild(b);};
   if(m==='med'){btn('Starta',()=>blPlay([{offset:0,voice:'piano',vol:.5,cls:'me'}],()=>{blStatus('Bra sjunget!');askSelf($('#blResult'),'blinka','Höll du melodin hela vägen?');}),true);btn('Stopp',blStop);}
@@ -778,8 +780,8 @@ function blMode(m){
     btn('Jag är klar',soloDone);
   }
   if(m==='start'){btn('Ny startton',stNew,true);btn('Hör tonen igen',()=>{if(bl.stTonic!=null){$('#blResult').innerHTML='';playTone(bl.stTonic,stTurn);}});btn('Hör facit',stFacit);}
-  if(m==='kanon'){btn('Starta kanon',()=>{const me=bl.first==='me'?0:8;
-    blPlay([{offset:8-me,voice:'flute',vol:.5,cls:'them'},{offset:me,voice:'piano',vol:bl.help?.2:0,cls:'me'}],()=>{blStatus('Bra jobbat!');askSelf($('#blResult'),'blinka','Höll du din stämma hela vägen?');});},true);btn('Stopp',blStop);}
+  if(m==='kanon'){btn('Starta kanon',()=>{const gap=kanonGap(save.lines),me=bl.first==='me'?0:gap;
+    blPlay([{offset:gap-me,voice:'flute',vol:.5,cls:'them'},{offset:me,voice:'piano',vol:bl.help?.2:0,cls:'me'}],()=>{blStatus('Bra jobbat!');askSelf($('#blResult'),'blinka','Höll du din stämma hela vägen?');});},true);btn('Stopp',blStop);}
   blIntro();
 }
 $$('#blTabs .chip').forEach(c=>c.onclick=()=>blMode(c.dataset.mode));
@@ -791,6 +793,11 @@ function blLenUI(){
 chips($('#blLen'),[[2,'Två rader'],[6,'Hela versen']],()=>save.lines,v=>{halt();save.lines=v;persist();blLenUI();blIntro();});
 blLenUI();
 chips($('#blTempo'),[[76,'Lugnt'],[92,'Lagom']],()=>save.bpm,v=>{save.bpm=v;persist();});
+// Hur många taktslag efter den första som den andra stämman börjar: en rad = 8 slag.
+// Sjunger man bara två rader blir det alltid en rad, annars hinner stämmorna aldrig mötas.
+function kanonGap(lines){return 8*Math.min(save.kanon,lines/2);}
+function kanonChips(){for(const id of ['#blGap','#provGap'])chips($(id),[[1,'Efter en rad'],[2,'Efter två rader']],()=>save.kanon,v=>{save.kanon=v;persist();kanonChips();});}
+kanonChips();
 chips($('#blFirst'),[['me','Jag börjar'],['them','Läraren börjar']],()=>bl.first,v=>bl.first=v);
 chips($('#blHelp'),[[true,'På'],[false,'Av']],()=>bl.help,v=>bl.help=v);
 blMode('med');
@@ -1007,10 +1014,10 @@ async function provRun(){
       await turnSing(t,'Sjung första raden från den tonen.',{lyrics:1,auto:true});alive(t);
       if(!kort&&i===0)await say(t,'maja','Bra. Här kommer en ny ton.','Ge mig tonen');
     }
-    await say(t,'maja','Nu sjunger vi kanon. Du börjar, och jag kommer in när du har sjungit första raden. Fortsätt på din egen melodi, även när jag sjunger något annat.');
+    await say(t,'maja',`Nu sjunger vi kanon. Du börjar, och jag kommer in när du har sjungit ${kanonGap(nL)===16?'de två första raderna':'första raden'}. Fortsätt på din egen melodi, även när jag sjunger något annat.`);
     await say(t,'maja','Du får starttonen. Sedan räknar jag in: ett, två, tre, fyra.','Starta kanon');
     act('',{lyrics:nL,legend:true});pose(null,true);$('#av-maja').classList.remove('down');
-    await new Promise(r=>blPlay([{offset:8,voice:'flute',vol:.5,cls:'them'},{offset:0,voice:'piano',vol:kort?.18:0,cls:'me'}],r,{status:x=>$('#provPrompt').textContent=x,pre:'psyl',lines:nL}));alive(t);
+    await new Promise(r=>blPlay([{offset:kanonGap(nL),voice:'flute',vol:.5,cls:'them'},{offset:0,voice:'piano',vol:kort?.18:0,cls:'me'}],r,{status:x=>$('#provPrompt').textContent=x,pre:'psyl',lines:nL}));alive(t);
     await say(t,'maja','Tack! Kanon är svårt, och du höll i hela vägen.');
 
     part(4,'Idas sommarvisa');
